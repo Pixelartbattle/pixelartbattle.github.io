@@ -438,6 +438,7 @@ h2{font-family:var(--display);font-weight:400;font-size:20px;margin:0;line-heigh
 html{-webkit-text-size-adjust:100%}
 body{margin:0}
 .foot a{color:var(--s);text-decoration:underline;text-underline-offset:3px}
+.foot a.mainsite{color:var(--y);flex-basis:100%}
 </style>
 </head>
 <body>
@@ -478,7 +479,7 @@ body{margin:0}
       <div><b>3 VOTE</b>Rate every drawing 1–10.</div>
       <div><b>4 WIN</b>Highest average wins. Or practice solo for a score.</div>
     </div>
-    <div class="foot"><a href="about.html">How to play</a><a href="privacy.html">Privacy</a><span id="netDot"><span class="dot off"></span>Connecting to online…</span></div>
+    <div class="foot"><a class="mainsite" id="mainSite" href="https://pixelbattlegame.com/" target="_blank" rel="noopener">Play on our main site, pixelbattlegame.com ↗</a><a href="about.html">How to play</a><a href="privacy.html">Privacy</a><span id="netDot"><span class="dot off"></span>Connecting to online…</span></div>
   </div>
 </section>
 
@@ -4928,6 +4929,18 @@ numWrap(document.body);
 window.__pbx = {isRude, blitzSketch, makeArt, folioAdd, setMix(v){ RECOG_MIX = v; }, setTta(v){ QTTA = v; }, qualityOf, quality1, recognizeMlp, recognizeCnn, nextTheme, noteTheme, myRecent, JP, features, effortOf, themeMatch, get XG(){ return XG; }, XC, get appMode(){ return appMode; }, get MM(){ return MM; }, encAny, decAny, copyScore, copyBot, blitzSketch, makeArtQ:makeArt, decGrid, IMP_PAIRS, XINFO, dailyTheme, dayKey, recolor, pick3, ED, encGrid, blankCanvas, judgeA:judge, mulberry, BOT_THEMES:BOT_THEMES};
 window.__pb = {myName, get GS(){ return GS; }, get NET(){ return NET; }, prof, rankDelta, tierOf, get RES(){ return RES; }, makeArt, makeArtHi, artFor, judgeDown, detailBonus, judge, judgeRaw, JP, recognize, artFeatures, botVerdict, encGrid, decGrid, get mode(){ return appMode; }, ED, BOT_THEMES};
 window.__pbReady = 1; { const w = document.getElementById('jsWarn'); if (w) w.style.display = 'none'; }
+})();
+</script>
+<script>
+(function(){
+  var a = document.getElementById('mainSite'); if (!a) return;
+  a.addEventListener('click', function(){
+    try {
+      var d = {}; ['prof', 'recentThemes', 'muted'].forEach(function(k){ var v = localStorage.getItem('pixelbattle.' + k); if (v != null) d[k] = JSON.parse(v); });
+      var b = btoa(unescape(encodeURIComponent(JSON.stringify(d)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      a.href = 'https://pixelbattlegame.com/#pbimport=' + b;
+    } catch(e){ a.href = 'https://pixelbattlegame.com/'; }
+  });
 })();
 </script>
 </body>
