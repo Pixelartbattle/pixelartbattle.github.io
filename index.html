@@ -579,6 +579,8 @@ body{margin:0}
       <button class="modepick" id="roomModeBtn"><span class="mth" id="roomModeTh"></span><span><b id="roomModeNm">CLASSIC</b><small id="roomModeShort"></small></span><i>CHANGE ▸</i></button>
       <div class="lbl" id="roomTimeLbl">Drawing time</div>
       <div class="seg" id="roomTime"></div>
+      <div class="lbl" id="roomTsLbl" hidden>Team size</div>
+      <div class="seg" id="roomTs" hidden></div>
       <div class="row between"><div class="stepper" id="rbStep"><span>BOTS</span><button id="rbMinus" aria-label="Fewer bots">–</button><output id="rbN">0</output><button id="rbPlus" aria-label="More bots">+</button></div><button class="btn" id="roomGo">START</button></div>
     </div>
     <div id="guestWait" class="note" hidden>Waiting for the host to start…</div>
@@ -807,7 +809,14 @@ function drawGrid(canvas, grid, palId, opts = {}){
   c.imageSmoothingEnabled = false;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){ c.fillStyle = pal[grid[y * N + x]]; c.fillRect(Math.floor(x * cs), Math.floor(y * cs), Math.ceil(cs), Math.ceil(cs)); }
   if (opts.gridLines){ c.fillStyle = 'rgba(0,0,0,.09)'; for (let i = 1; i < N; i++){ c.fillRect(Math.round(i * cs), 0, 1, w); c.fillRect(0, Math.round(i * cs), w, 1); } c.fillStyle = 'rgba(0,0,0,.18)'; for (let i = 8; i < N; i += 8){ c.fillRect(Math.round(i * cs), 0, 1, w); c.fillRect(0, Math.round(i * cs), w, 1); } }
-  if (opts.mirror){ c.fillStyle = 'rgba(255,0,140,.55)'; c.fillRect(w / 2 - 1, 0, 2, w); }
+  if (opts.segs){ const sg = opts.segs, k = w / 64;
+    SEGS[sg.ts].forEach(([x, y, sw, sh], i) => { if (i === sg.me) return; c.fillStyle = 'rgba(16,18,34,.30)'; c.fillRect(x * k, y * k, sw * k, sh * k); });
+    c.strokeStyle = 'rgba(16,18,34,.55)'; c.lineWidth = 2; SEGS[sg.ts].forEach(([x, y, sw, sh]) => c.strokeRect(x * k + 1, y * k + 1, sw * k - 2, sh * k - 2));
+    const fs = Math.max(10, Math.round(w * .034)); c.font = `600 ${fs}px "Pixelify Sans", system-ui, sans-serif`; c.textBaseline = 'top';
+    SEGS[sg.ts].forEach(([x, y], i) => { if (i === sg.me) return; const t = String(sg.names[i] || '').toUpperCase(), tw = c.measureText(t).width; c.fillStyle = 'rgba(16,18,34,.78)'; c.fillRect(x * k + 4, y * k + 4, tw + 10, fs + 6); c.fillStyle = '#f4f4f4'; c.fillText(t, x * k + 9, y * k + 7); });
+    const [x, y, sw, sh] = SEGS[sg.ts][sg.me]; c.strokeStyle = opts.segFlash ? '#ff004d' : '#ffcd75'; c.lineWidth = 4; c.setLineDash([12, 6]); c.strokeRect(x * k + 2, y * k + 2, sw * k - 4, sh * k - 4); c.setLineDash([]);
+    if (opts.mirror){ c.fillStyle = 'rgba(255,0,140,.55)'; c.fillRect((x + sw / 2) * k - 1, y * k, 2, sh * k); } }
+  else if (opts.mirror){ c.fillStyle = 'rgba(255,0,140,.55)'; c.fillRect(w / 2 - 1, 0, 2, w); }
   if (opts.hover){ const [hx, hy, sz] = opts.hover; c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 2; c.strokeRect(hx * cs + 1, hy * cs + 1, cs * sz - 2, cs * sz - 2); }
 }
 function gridToBlob(grid, palId, size = 512){ const c = document.createElement('canvas'); c.width = c.height = size; drawGrid(c, grid, palId); return new Promise(res => c.toBlob(b => res(b), 'image/png')); }
@@ -2339,8 +2348,8 @@ function toolAction(id){
   if (id === 'mirror'){ ED.mirror = !ED.mirror; syncTools(); edRender(); SFX.click(ED.mirror ? 880 : 440); return; }
   if (id === 'clear'){
     const now = performance.now();
-    if (now - clearArm > 2500){ clearArm = now; toast(ED.shared ? 'Tap CLEAR again to wipe what you drew (your partner keeps theirs).' : 'Tap CLEAR again to wipe your drawing.'); return; }
-    clearArm = 0; pushUndo(); if (ED.shared){ for (let i = 0; i < ED.grid.length; i++) if (ED.own[i] === 1 || ED.own[i] === 3) ED.grid[i] = PALS[ED.pal].paper; } else ED.grid.fill(PALS[ED.pal].paper); edChanged(); SFX.end(); return;
+    if (now - clearArm > 2500){ clearArm = now; toast(ED.seg ? 'Tap CLEAR again to wipe your part (your teammates keep theirs).' : ED.shared ? 'Tap CLEAR again to wipe what you drew (your partner keeps theirs).' : 'Tap CLEAR again to wipe your drawing.'); return; }
+    clearArm = 0; pushUndo(); if (ED.seg){ for (let i = 0; i < ED.grid.length; i++) if (ED.seg[i]) ED.grid[i] = PALS[ED.pal].paper; } else if (ED.shared){ for (let i = 0; i < ED.grid.length; i++) if (ED.own[i] === 1 || ED.own[i] === 3) ED.grid[i] = PALS[ED.pal].paper; } else ED.grid.fill(PALS[ED.pal].paper); edChanged(); SFX.end(); return;
   }
   ED.tool = id === 'brush' ? 'pen' : id; ED.size = id === 'brush' ? 2 : 1;
   syncTools(); SFX.click();
@@ -2363,7 +2372,7 @@ function buildPalette(){
 function buildPaletteSel(){ $('palette').querySelectorAll('[data-c]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.c === ED.color)); }
 function pushUndo(){ ED.undo.push(ED.grid.slice()); if (ED.undo.length > 60) ED.undo.shift(); ED.redo = []; }
 function edChanged(){ ED.dirty = true; edRender(); }
-function edRender(){ drawGrid(edCv, ED.grid, ED.pal, {gridLines:ED.gridOn, mirror:ED.mirror, hover:ED.hover}); }
+function edRender(){ drawGrid(edCv, ED.grid, ED.pal, {gridLines:ED.gridOn, mirror:ED.mirror, hover:ED.hover, segs:ED.segView, segFlash:ED.segFlash && performance.now() - ED.segFlash < 600}); }
 function cellOf(e){ const r = edCv.getBoundingClientRect(), N = ED.n; return [Math.floor((e.clientX - r.left) / r.width * N), Math.floor((e.clientY - r.top) / r.height * N)]; }
 function paintAt(x, y){
   // imposter hints: only your colour, one pixel at a time, and only so much ink per turn
@@ -2371,22 +2380,25 @@ function paintAt(x, y){
   const c = ED.tool === 'erase' ? PALS[ED.pal].paper : ED.color, N = ED.n, sz = N > 32 && ED.size === 2 ? 3 : ED.size;
   for (let j = 0; j < sz; j++) for (let i = 0; i < sz; i++){
     const px = x + i, py = y + j; if (px < 0 || px >= N || py < 0 || py >= N) continue;
-    ED.grid[py * N + px] = c; if (ED.own) ED.own[py * N + px] = 1;
-    if (ED.mirror){ ED.grid[py * N + (N - 1 - px)] = c; if (ED.own) ED.own[py * N + (N - 1 - px)] = 1; }
+    if (!ED.seg || ED.seg[py * N + px]){ ED.grid[py * N + px] = c; if (ED.own) ED.own[py * N + px] = 1; }
+    if (ED.mirror){ const qx = mirX(px); if (qx >= 0 && qx < N && (!ED.seg || ED.seg[py * N + qx])){ ED.grid[py * N + qx] = c; if (ED.own) ED.own[py * N + qx] = 1; } }
   }
 }
+// mirror line: the middle of the canvas, or the middle of your own part in Team Battle
+const mirX = x => ED.segR ? 2 * ED.segR[0] + ED.segR[2] - 1 - x : ED.n - 1 - x;
 function lineTo(x0, y0, x1, y1){ const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy; for (let k = 0; k < 100; k++){ paintAt(x0, y0); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy){ e += dy; x0 += sx; } if (e2 <= dx){ e += dx; y0 += sy; } } }
 function flood(x, y, c){
   const N = ED.n, t = ED.grid[y * N + x]; if (t === c) return;
   const st = [x, y];
-  while (st.length){ const yy = st.pop(), xx = st.pop(); if (xx < 0 || xx >= N || yy < 0 || yy >= N || ED.grid[yy * N + xx] !== t) continue; ED.grid[yy * N + xx] = c; if (ED.own) ED.own[yy * N + xx] = 1; st.push(xx + 1, yy, xx - 1, yy, xx, yy + 1, xx, yy - 1); }
+  while (st.length){ const yy = st.pop(), xx = st.pop(); if (xx < 0 || xx >= N || yy < 0 || yy >= N || ED.grid[yy * N + xx] !== t || (ED.seg && !ED.seg[yy * N + xx])) continue; ED.grid[yy * N + xx] = c; if (ED.own) ED.own[yy * N + xx] = 1; st.push(xx + 1, yy, xx - 1, yy, xx, yy + 1, xx, yy - 1); }
 }
 edCv.addEventListener('pointerdown', e => {
   if (!ED.enabled) return; e.preventDefault(); auInit();
   const [x, y] = cellOf(e), N = ED.n; if (x < 0 || x >= N || y < 0 || y >= N) return;
   if (ED.tool === 'pick'){ ED.color = ED.grid[y * N + x]; ED.tool = 'pen'; ED.size = 1; syncTools(); buildPaletteSel(); SFX.click(990); return; }
+  if (ED.seg && !ED.seg[y * N + x]){ const nowT = performance.now(); if (!(nowT - (ED.segWarn || 0) < 2500)){ ED.segWarn = nowT; toast('That part belongs to a teammate. Draw inside your yellow box!'); } ED.segFlash = nowT; edRender(); setTimeout(edRender, 650); return; }
   pushUndo();
-  if (ED.tool === 'fill'){ flood(x, y, ED.color); if (ED.mirror){ const mx = N - 1 - x; flood(mx, y, ED.color); } edChanged(); SFX.fill(); return; }
+  if (ED.tool === 'fill'){ flood(x, y, ED.color); if (ED.mirror){ const mx = mirX(x); flood(mx, y, ED.color); } edChanged(); SFX.fill(); return; }
   ED.down = true; ED.last = [x, y]; paintAt(x, y); edChanged(); SFX.dot();
   try { edCv.setPointerCapture(e.pointerId); } catch(_){}
 });
@@ -2412,7 +2424,7 @@ addEventListener('keydown', e => {
   if (!$('vVote').hidden && /^[0-9]$/.test(e.key)){ const v = e.key === '0' ? 10 : +e.key; if (voteSlots.length) castVote(voteSlots[0], v); }
 });
 function edStart(palId, n, only){
-  ED.n = n || 32; ED.own = null; ED.shared = false; ED.only = only || null; ED.ink = null;
+  ED.n = n || 32; ED.own = null; ED.shared = false; ED.only = only || null; ED.ink = null; ED.seg = null; ED.segR = null; ED.segView = null;
   ED.pal = only ? 'pico' : prof.unl.includes(palId) ? palId : 'pico'; ED.grid = new Uint8Array(ED.n * ED.n).fill(PALS[ED.pal].paper);
   ED.color = only ? only[0] : 0; ED.tool = 'pen'; ED.size = 1; ED.mirror = false; ED.undo = []; ED.redo = []; ED.enabled = true; ED.dirty = true;
   buildTools(); buildPalette(); edRender();
@@ -2909,8 +2921,8 @@ const XMODES = [
     short:'One player has a different word.', desc:'Everyone gets the same word except one secret imposter, who gets a similar one (like CAT and DOG). Nobody is told who the imposter is, maybe not even the imposter! Everyone takes turns adding a tiny hint to ONE shared drawing, each in their own color: 5 seconds and only 10 pixels per turn. Then vote for the player whose lines don\'t fit. Catch the imposter for 2 points. The imposter gets a point for every wrong vote and 3 more for getting away. 3 rounds.'},
   {k:'cha', grp:'party', nm:'CHARADES', col:'#41a6f6', art:'CAT', tag:'up to 8 players · 60 second turns',
     short:'Draw a secret word. Others guess.', desc:'Up to 8 players take turns drawing a secret word while everyone else types guesses. A new letter of the word shows every 10 seconds. First to guess gets 5 points, then 4, 3, 2, and 1 after that. The drawer gets 1 point for every player who guesses it.'},
-  {k:'duo', grp:'party', nm:'2V2 TEAM DRAW', col:'#38b7a8', art:'HOUSE', tag:'4 players · 3 minutes · 64×64',
-    short:'Share one big canvas with a partner.', desc:'Team up on one big 64×64 canvas. You and your partner draw on it at the same time. The bot judges pick the best team drawing.'}
+  {k:'duo', grp:'party', nm:'TEAM BATTLE', col:'#38b7a8', art:'HOUSE', tag:'2v2 to 5v5 · 3 minutes · 64×64',
+    short:'Each player draws one part of a team picture.', desc:'Two teams of 2 to 5. Each team shares one big 64×64 canvas, split into one part per player. You can only draw in your own part (outlined in yellow), but you watch your teammates draw theirs live, so plan it as one picture! The bot judges score each team\'s whole canvas.'}
 ];
 const MODE_GRPS = [['today', 'TODAY'], ['battle', 'BATTLES'], ['party', 'PARTY GAMES']];
 const modeInfo = k => XMODES.find(m => m.k === k) || XMODES[1];
@@ -2948,10 +2960,14 @@ function openModeSheet(k){
   if (k === 'daily') btns = d ? `<div class="sstat">${d.s ? `TODAY: ${(+d.s).toFixed(1)} / 10 · ${d.acc | 0}% ACCURATE` : 'YOU USED TODAY\'S TRY'}<small>${esc(d.th || '')} · Streak: ${d.st | 0} day${(d.st | 0) === 1 ? '' : 's'} · new prompt in ${untilMidnight()}</small></div>
       <div class="row end"><button class="btn ghost" data-close>CLOSE</button>${d.s ? '<button class="btn pink" data-go="share">SHARE MY SCORE</button>' : ''}</div>`
     : `<div class="row end"><button class="btn ghost" data-close>CLOSE</button><button class="btn" data-go="daily">PLAY DAILY #${dayNum()}</button></div>`;
+  else if (k === 'duo'){ const cur = clamp(prof.duoTs | 0 || 2, 2, 5);
+    btns = `<div class="lbl">Team size with bots</div><div class="seg" id="duoTs">${[2, 3, 4, 5].map(t => `<button data-t="${t}" aria-pressed="${t === cur}">${t}V${t}</button>`).join('')}</div>
+      <div class="row end"><button class="btn ghost" data-go="bots">PLAY WITH BOTS</button><button class="btn" data-go="find">FIND 2V2 MATCH</button></div>`; }
   else btns = `<div class="row end"><button class="btn ghost" data-go="bots">PLAY WITH BOTS</button><button class="btn" data-go="find">FIND MATCH</button></div>`;
   const box = openSheet(`<div class="shead"><span class="mth"></span><div><h2 id="sheetTitle">${m.nm}</h2><small>${esc(m.tag)}</small></div><button class="ib" data-close aria-label="Close">✕</button></div>
-    <p class="sdesc">${esc(m.desc)}</p>${k !== 'daily' && k !== 'duo' ? '<p class="sdesc" style="color:var(--s);font-size:15px">In a Private Room, up to 12 players can play this.</p>' : ''}${k === 'daily' && !d ? '<p class="sdesc" style="color:var(--s);font-size:15px">You only get one try, so don\'t leave in the middle.</p>' : ''}${btns}`, m.col);
+    <p class="sdesc">${esc(m.desc)}</p>${k !== 'daily' && k !== 'duo' ? '<p class="sdesc" style="color:var(--s);font-size:15px">In a Private Room, up to 12 players can play this.</p>' : ''}${k === 'duo' ? '<p class="sdesc" style="color:var(--s);font-size:15px">Matchmaking is 2v2. In a Private Room the host picks 2v2, 3v3, 4v4 or 5v5, and bots fill any empty spots.</p>' : ''}${k === 'daily' && !d ? '<p class="sdesc" style="color:var(--s);font-size:15px">You only get one try, so don\'t leave in the middle.</p>' : ''}${btns}`, m.col);
   modeThumb(box.querySelector('.mth'), m);
+  box.querySelectorAll('#duoTs button').forEach(b => b.onclick = () => { prof.duoTs = +b.dataset.t; saveProf(); box.querySelectorAll('#duoTs button').forEach(x => x.setAttribute('aria-pressed', x === b)); SFX.click(); });
   box.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
     const go = b.dataset.go; auInit();
     if (go === 'share'){ shareDaily(); return; }
@@ -2966,7 +2982,7 @@ function openRoomModes(){
   if (!NET.host || !NET.named) return;
   const cur = NET.cfg.mode || 'classic';
   const html = `<div class="shead" style="grid-template-columns:minmax(0,1fr) auto"><div><h2 id="sheetTitle">PICK A MODE</h2><small>Everyone in the room plays it.</small></div><button class="ib" data-close aria-label="Close">✕</button></div>` +
-    MODE_GRPS.filter(([g]) => g !== 'today').map(([g, title]) => `<div class="mgrp"><h3>${title}</h3><div class="mlist">${XMODES.filter(m => m.grp === g || (g === 'battle' && m.grp === 'room')).map(m => `<button class="mrow" data-m="${m.k}" aria-pressed="${m.k === cur}" style="--mc:${m.col}"><span class="mth"></span><span><b>${m.nm}</b><small>${esc(m.short)}</small></span><i>${m.k === 'duo' ? '4 PLAYERS' : 'UP TO 12'}</i></button>`).join('')}</div></div>`).join('');
+    MODE_GRPS.filter(([g]) => g !== 'today').map(([g, title]) => `<div class="mgrp"><h3>${title}</h3><div class="mlist">${XMODES.filter(m => m.grp === g || (g === 'battle' && m.grp === 'room')).map(m => `<button class="mrow" data-m="${m.k}" aria-pressed="${m.k === cur}" style="--mc:${m.col}"><span class="mth"></span><span><b>${m.nm}</b><small>${esc(m.short)}</small></span><i>${m.k === 'duo' ? '2V2 TO 5V5' : 'UP TO 12'}</i></button>`).join('')}</div></div>`).join('');
   const box = openSheet(html, 'var(--y)', 'list');
   box.querySelectorAll('.mrow').forEach(b => { modeThumb(b.querySelector('.mth'), modeInfo(b.dataset.m)); b.onclick = () => { NET.cfg.mode = b.dataset.m; NET.named.presence({cfg:NET.cfg}).catch(() => {}); SFX.click(); closeSheet(); renderRoom(); }; });
 }
@@ -3435,7 +3451,7 @@ function renderRoom(){
   const mode = cfg.mode || 'classic';
   if (mode === 'pic') $('roomMode').textContent = `Picasso · 64×64 canvas · 10:00 to draw · ${hum.length > cfg.max ? `first ${cfg.max} play` : `up to ${cfg.max} artists`}`;
   else if (ARENA[mode]) $('roomMode').textContent = `${modeInfo(mode).nm} · up to ${cfg.max} players · ${noPlayers(modeInfo(mode).tag)}${hum.length > cfg.max ? ` · first ${cfg.max} play` : ''}`;
-  else if (mode !== 'classic') $('roomMode').textContent = mode === 'duo' ? `2V2 team draw · ${hum.length > 4 ? 'first 4 play' : 'bots fill empty spots'} · 3:00 to draw` : `Charades · up to ${cfg.max} players · 60s turns`;
+  else if (mode !== 'classic') $('roomMode').textContent = mode === 'duo' ? (ts => `${ts}V${ts} team battle · ${hum.length > 2 * ts ? `first ${2 * ts} play` : 'bots fill empty spots'} · 3:00 to draw`)(clamp(+cfg.ts || 2, 2, 5)) : `Charades · up to ${cfg.max} players · 60s turns`;
   $('roomMode').textContent += (cfg.vis === 'open' ? ' · anyone can join' : ' · code only');
   $('hostCtl').hidden = !NET.host; $('guestWait').hidden = NET.host;
   if (NET.host){
@@ -3444,6 +3460,9 @@ function renderRoom(){
     $('roomVisSel').querySelectorAll('button').forEach(b => b.onclick = () => { NET.cfg.vis = b.dataset.v; NET.named.presence({cfg:NET.cfg}).catch(() => {}); updateOpenPresence(); SFX.click(); renderRoom(); toast(NET.cfg.vis === 'open' ? 'Your room now shows in Open Rooms, so anyone can join.' : 'Your room is hidden. Only people with the code can join.'); });
     const rm = modeInfo(mode); $('roomModeNm').textContent = rm.nm; $('roomModeShort').textContent = rm.short; $('roomModeBtn').style.setProperty('--mc', rm.col); modeThumb($('roomModeTh'), rm);
     $('roomTime').hidden = $('roomTimeLbl').hidden = mode !== 'classic'; $('rbStep').style.visibility = mode === 'duo' ? 'hidden' : '';
+    $('roomTs').hidden = $('roomTsLbl').hidden = mode !== 'duo';
+    if (mode === 'duo'){ const cur = roomTs(); $('roomTs').innerHTML = [2, 3, 4, 5].map(t => `<button data-t="${t}" aria-pressed="${t === cur}">${t}V${t}</button>`).join('');
+      $('roomTs').querySelectorAll('button').forEach(b => b.onclick = () => { NET.cfg.ts = +b.dataset.t; NET.named.presence({cfg:NET.cfg}).catch(() => {}); SFX.click(); renderRoom(); }); }
     seg($('roomTime'), NET.cfg.time, s => { NET.cfg.time = s; NET.named.presence({cfg:NET.cfg}).catch(() => {}); renderRoom(); });
     const enough = mode === 'duo' ? humans >= 1 : humans + NET.cfg.bots >= ((XINFO[mode] && XINFO[mode].min) || 2); $('roomGo').disabled = !enough; $('roomGo').textContent = enough ? 'START' : 'WAITING…';
   }
@@ -3502,11 +3521,11 @@ function hostStart(){
   if (mode === 'duo' || mode === 'cha' || ARENA[mode]){
     const I = XINFO[mode], max = roomCap(mode), hum = roomHumans().slice(0, max), need = I.min || 2;
     const humans = hum.map((p, i) => ({key:'p:' + p.peer, nm:cleanName(p.presence.nm) || 'Artist ' + (i + 1), kind:p.sameTab ? 'local' : 'remote'}));
-    const nb = mode === 'duo' ? 4 - humans.length : NET.mm ? Math.max(0, (I.fill || 4) - humans.length) : clamp(NET.cfg.bots, 0, max - humans.length);
+    const nb = mode === 'duo' ? 2 * roomTs() - humans.length : NET.mm ? Math.max(0, (I.fill || 4) - humans.length) : clamp(NET.cfg.bots, 0, max - humans.length);
     if (humans.length + nb < need){ toast(`You need at least ${need} players. Add a bot or wait for a friend.`); return; }
     appMode = 'xhost'; NET.hg = (NET.hg | 0) + 1;
     NET.named.presence({dr:null, vt:null}).catch(() => {});
-    xStart(mode, humans, nb, true); updateOpenPresence(); return;
+    xStart(mode, humans, nb, true, {ts:roomTs()}); updateOpenPresence(); return;
   }
   const hum = roomHumans().slice(0, NET.cfg.max);
   const humans = hum.map((p, i) => ({nm:cleanName(p.presence.nm) || 'Artist ' + (i + 1), kind:p.sameTab ? 'local' : 'remote', peer:p.peer, slot:0}));
@@ -3815,10 +3834,10 @@ async function mmTick(){
   else if (!alone){ $('qAlone').hidden = true; }
 }
 
-// ---------- other gamemodes: 2v2 team canvas and charades ----------
+// ---------- other gamemodes: team battle (2v2 to 5v5) and charades ----------
 // The host (or your own device, in a game with only bots) runs the match and shares a snapshot `x`;
 // every device, the host included, draws the screen from that same snapshot.
-const XINFO = {duo:{name:'2V2', max:4, time:180}, cha:{name:'CHARADES', max:8, turn:60},
+const XINFO = {duo:{name:'TEAM BATTLE', max:4, time:180}, cha:{name:'CHARADES', max:8, turn:60},
   blz:{name:'BLITZ', max:8, rounds:5, time:30, fill:4, bots:3},
   tri:{name:'3-COLOR', max:8, rounds:3, time:90, fill:4, bots:3},
   cpy:{name:'COPYCAT', max:8, rounds:3, time:45, show:5, fill:4, bots:3},
@@ -3826,8 +3845,9 @@ const XINFO = {duo:{name:'2V2', max:4, time:180}, cha:{name:'CHARADES', max:8, t
   roy:{name:'BATTLE ROYALE', max:12, rounds:0, time:45, fill:8, bots:11, min:3}};
 // modes where everyone draws at the same time each round
 const ARENA = {blz:1, tri:1, cpy:1, imp:1, roy:1};
-// in a private room every mode except 2v2 can have the whole room (up to 12 players); matchmaking keeps each mode's own size
-const roomCap = mode => mode === 'duo' ? 4 : NET.mm && XINFO[mode] ? XINFO[mode].max : NET.cfg.max;
+// in a private room every mode can have the whole room (up to 12 players; team battle 2v2 to 5v5); matchmaking keeps each mode's own size
+const roomTs = () => clamp(NET.mm ? 2 : NET.cfg.ts | 0 || 2, 2, 5);
+const roomCap = mode => mode === 'duo' ? 2 * roomTs() : NET.mm && XINFO[mode] ? XINFO[mode].max : NET.cfg.max;
 const noPlayers = tag => tag.split(' · ').filter(t => !/player/.test(t)).join(' · ');
 let XG = null;
 const XC = {me:'', mid:'', kind:'', ph:'', ti:-1, s:null, endAt:0, resShown:'', gseq:0, gl:[], rdy:false, lastXc:'', lastXcT:0, cvSrc:'', partner:'', bot:null, pa:{a:0}, ds:null, lastPub:0, feedKey:'', statKey:'', lastSec:-1};
@@ -3876,7 +3896,7 @@ function paintOrder(art, paper){
 }
 
 // ---------- starting ----------
-function xStart(kind, humans, nb, net){
+function xStart(kind, humans, nb, net, opt){
   const names = BOT_NAMES.slice().sort(() => Math.random() - .5);
   const pl = humans.map(h => ({key:h.key, nm:h.nm, kind:h.kind}));
   for (let i = 0; i < nb; i++) pl.push({key:'b:' + i, nm:names[i % names.length], kind:'bot', seed:Math.floor(Math.random() * 1e9), skill:[1, 2, 0, 2, 1, 0, 2][i % 7]});
@@ -3885,7 +3905,12 @@ function xStart(kind, humans, nb, net){
   XC.me = (humans.find(h => h.kind === 'local') || {}).key || 'me';
   if (kind === 'duo'){
     XG.th = nextTheme(BOT_THEMES); XG.ph = 'theme'; XG.end = performance.now() + 4200;
-    XG.tm = [[pl[0].key, pl[1].key], [pl[2].key, pl[3].key]];
+    // a few friends play together against bots; more people than one team holds are split between the two teams
+    const ts = clamp((opt && opt.ts) || Math.ceil(pl.length / 2), 2, 5), hs = pl.filter(p => p.kind !== 'bot').map(p => p.key), bs = pl.filter(p => p.kind === 'bot').map(p => p.key);
+    const A = hs.length <= ts ? hs.slice() : hs.filter((_, i) => i % 2 === 0), B = hs.length <= ts ? [] : hs.filter((_, i) => i % 2 === 1);
+    while (A.length < ts && bs.length) A.push(bs.shift()); while (B.length < ts && bs.length) B.push(bs.shift());
+    XG.tm = [A, B];
+    XG.tb = [A, B].map(t => [Math.floor(Math.random() * 1e9), t.some(k => !k.startsWith('b:')) ? 2 : 1]);
   } else if (ARENA[kind]){
     Object.assign(XG, {r:-1, out:[], outR:{}, rs:{}, hist:[], usedPairs:new Set(), lastImp:''});
     arenaNext(performance.now()); return;
@@ -3899,14 +3924,15 @@ function xLocal(kind){
   if (kind === 'pic'){ auInit(); if (NET.named) leaveRoom(); startLocal({humans:[meHuman()], bots:7, time:600, big:true}); return; }
   auInit(); if (NET.named) leaveRoom();
   appMode = 'xlocal'; lastX = kind;
-  xStart(kind, [{key:'me', nm:myName(), kind:'local'}], kind === 'duo' ? 3 : ARENA[kind] ? XINFO[kind].bots : 5, false);
+  const ts = clamp(prof.duoTs | 0 || 2, 2, 5);
+  xStart(kind, [{key:'me', nm:myName(), kind:'local'}], kind === 'duo' ? 2 * ts - 1 : ARENA[kind] ? XINFO[kind].bots : 5, false, {ts});
 }
 let lastX = 'duo';
 function xSnapshot(){
   const now = performance.now(), G = XG, nm = {}, bs = {};
   G.pl.forEach(p => { nm[p.key] = p.nm; if (p.kind === 'bot') bs[p.key] = [p.seed, p.skill]; });
   const S = {k:G.kind, mid:G.mid, ph:G.ph, rem:Math.max(0, Math.round((G.end - now) / 100) / 10), nm, pl:G.pl.map(p => p.key)};
-  if (G.kind === 'duo'){ Object.assign(S, {th:G.th, tm:G.tm, bs, rdy:[...G.rdy]}); if (G.res) S.res = G.res; if (G.tt) S.tt = G.tt; }
+  if (G.kind === 'duo'){ Object.assign(S, {th:G.th, tm:G.tm, tb:G.tb, bs, rdy:[...G.rdy]}); if (G.res) S.res = G.res; if (G.tt) S.tt = G.tt; }
   else if (ARENA[G.kind]) arenaSnap(G, S, bs);
   else {
     Object.assign(S, {ti:G.ti, tn:G.order.length, dr:G.t ? G.t.dr : '', sc:G.sc, fd:G.feed.slice(-8), ok:G.t ? [...G.t.ok.keys()] : []});
@@ -3964,138 +3990,125 @@ function xHostTick(now){
   }
   xPublish(false);
 }
-// ---------- 2v2 ----------
-function duoCanvas(S, t){
-  const team = S.tm[t] || [], bots = team.filter(k => k.startsWith('b:'));
-  if (team.includes(XC.me) && ED.n === 64 && ED.grid) return ED.grid.slice();
-  for (const k of team){
-    if (k.startsWith('b:')) continue;
-    const pp = xPeerOf(k), xf = pp && pp.presence && pp.presence.xf;
-    if (xf && xf.m === S.mid) return decAny(xf.f, 4096);
-    if (XG && XG.cache[k]) return decAny(XG.cache[k].f, 4096);
-  }
-  if (bots.length){ const b = S.bs[bots[0]] || [1, 1]; return up2(makeArt(S.th, b[0] >>> 0, 2)); }
-  return new Uint8Array(4096).fill(7);
+// ---------- team battle: 2v2 up to 5v5 ----------
+// Each team shares one 64×64 canvas cut into one part per player. You can only draw in your own part (outlined in
+// yellow) and you watch your teammates fill in theirs live. Bot teammates paint their part of one team picture,
+// and the bot judges score each team's whole canvas.
+const SEGS = {
+  2:[[0, 0, 32, 64], [32, 0, 32, 64]],
+  3:[[0, 0, 64, 32], [0, 32, 32, 32], [32, 32, 32, 32]],
+  4:[[0, 0, 32, 32], [32, 0, 32, 32], [0, 32, 32, 32], [32, 32, 32, 32]],
+  5:[[0, 0, 21, 32], [21, 0, 21, 32], [42, 0, 22, 32], [0, 32, 32, 32], [32, 32, 32, 32]]};
+const SEG_NM = {2:['LEFT HALF', 'RIGHT HALF'], 3:['TOP HALF', 'BOTTOM LEFT', 'BOTTOM RIGHT'], 4:['TOP LEFT', 'TOP RIGHT', 'BOTTOM LEFT', 'BOTTOM RIGHT'], 5:['TOP LEFT', 'TOP MIDDLE', 'TOP RIGHT', 'BOTTOM LEFT', 'BOTTOM RIGHT']};
+const teamSize = S => clamp(S && S.tm && S.tm[0] ? S.tm[0].length : 2, 2, 5);
+const segRect = (ts, i) => SEGS[ts][i] || SEGS[ts][0];
+const SEGM = {};
+function segM(ts, i){
+  const k = ts + ':' + i; if (SEGM[k]) return SEGM[k];
+  const [x0, y0, w, h] = segRect(ts, i), m = new Uint8Array(4096);
+  for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) m[y * 64 + x] = 1;
+  return SEGM[k] = m;
 }
-function duoTeamOf(S, key){ return S.tm.findIndex(t => t.includes(key)); }
+function duoSeat(S, key){ for (let t = 0; t < 2; t++){ const i = ((S && S.tm && S.tm[t]) || []).indexOf(key); if (i >= 0) return {t, i}; } return null; }
+function duoTeamOf(S, key){ const s = duoSeat(S, key); return s ? s.t : -1; }
+// the picture a team's bots paint, one part each, and the order they paint their part in (biggest colours first)
+let DUO_ART = {};
+function duoBotArt(S, t){
+  const k = S.mid + ':' + t; if (DUO_ART[k]) return DUO_ART[k];
+  if (Object.keys(DUO_ART).length > 8) DUO_ART = {};
+  const b = (S.tb || [])[t] || [1, 1]; return DUO_ART[k] = up2(makeArt(S.th, b[0] >>> 0, clamp(b[1] | 0, 0, 2)));
+}
+function duoBotOrder(S, t, i){
+  const k = S.mid + ':' + t + ':' + i + ':o'; if (DUO_ART[k]) return DUO_ART[k];
+  const art = duoBotArt(S, t), m = segM(teamSize(S), i);
+  return DUO_ART[k] = paintOrder(art, PALS.pico.paper).filter(c => m[c]);
+}
+// a team's whole canvas: everyone's own part, from wherever it can be found
+function duoCanvas(S, t){
+  const ts = teamSize(S), team = (S.tm && S.tm[t]) || [], out = new Uint8Array(4096).fill(PALS.pico.paper);
+  const mine = team.includes(XC.me) && ED.n === 64 && ED.grid && ED.grid.length === 4096 ? ED.grid : null;
+  team.forEach((k, i) => {
+    let src = null;
+    if (k === XC.me && mine) src = mine;
+    else if (k.startsWith('b:')) src = duoBotArt(S, t);
+    else {
+      const pp = xPeerOf(k), xf = pp && pp.presence && pp.presence.xf;
+      if (xf && xf.m === S.mid) src = decAny(xf.f, 4096);
+      else if (XG && XG.cache[k]) src = decAny(XG.cache[k].f, 4096);
+      else if (mine) src = mine;   // a teammate's part as it last reached my screen
+    }
+    if (!src) return;
+    const m = segM(ts, i); for (let c = 0; c < 4096; c++) if (m[c]) out[c] = src[c];
+  });
+  return out;
+}
 function duoEnterDraw(S){
   showView('vDraw'); $('vDraw').className = 'view duo';
   noteTheme(S.th);
   $('dTheme').textContent = S.th; edStart(prof.pal, 64); ED.own = new Uint8Array(4096); ED.shared = true;
-  XC.ds = {base:ED.grid.slice(), log:[], n:0, snapN:-1, lastSnap:0, lastPub:0, lastKey:''}; XC.pa = {a:0}; XC.rdy = false;
-  const myT = duoTeamOf(S, XC.me), team = S.tm[myT] || [];
-  XC.partner = team.find(k => k !== XC.me) || '';
-  XC.bot = null;
-  if (XC.partner.startsWith('b:')){ const b = S.bs[XC.partner] || [1, 1]; XC.bot = botHelperSetup(up2(makeArt(S.th, b[0] >>> 0, clamp(b[1] | 0, 0, 2)))); setTimeout(() => toast(`${xName(S, XC.partner)} is your bot partner. It works around what you draw: outlines, details and the background.`), 900); }
+  const ts = teamSize(S), seat = duoSeat(S, XC.me);
+  XC.team = seat ? S.tm[seat.t].slice() : [];
+  if (seat){ ED.seg = segM(ts, seat.i); ED.segR = segRect(ts, seat.i); ED.segView = {ts, me:seat.i, names:XC.team.map(k => k === XC.me ? 'YOU' : xName(S, k))}; }
+  XC.ds = {base:ED.grid.slice(), log:[], n:0, snapN:-1, lastSnap:0, lastPub:0, lastKey:'', lastBot:0}; XC.pa = {}; XC.botN = {}; XC.rdy = false;
   musicStart(); lastTickSec = -1; $('dDone').textContent = 'DONE'; $('dDone').disabled = false; $('dDone').hidden = false;
+  edRender();
+  if (seat) setTimeout(() => toast(`You draw the ${SEG_NM[ts][seat.i].toLowerCase()}, outlined in yellow. Your teammates draw the other part${ts > 2 ? 's' : ''}, so make it one picture together!`), 700);
   if (NET.named) NET.named.presence({xr:0, xo:null, xf:null}).catch(() => {});
 }
 function duoStatus(S){
-  const myT = Math.max(0, duoTeamOf(S, XC.me)), rd = new Set(S.rdy || []);
-  const tag = k => `<span class="who${rd.has(k) || k.startsWith('b:') ? ' done' : ''}">${esc(xName(S, k))}${k.startsWith('b:') ? (k === XC.partner && XC.bot && XC.bot.act ? ' · ' + XC.bot.act : ' (bot)') : rd.has(k) ? ' ✓' : ''}</span>`;
-  const h = `<span class="who" style="border-left-color:var(--y)">YOUR TEAM</span>${S.tm[myT].map(tag).join('')}<span class="who" style="border-left-color:var(--q)">VS</span>${S.tm[1 - myT].map(tag).join('')}`;
+  const seat = duoSeat(S, XC.me), myT = seat ? seat.t : 0, ts = teamSize(S), rd = new Set(S.rdy || []);
+  const done = k => rd.has(k) || k.startsWith('b:');
+  const mate = (k, i) => `<span class="who${done(k) ? ' done' : ''}"${k === XC.me ? ' style="border-left-color:var(--y);color:var(--y)"' : ''}>${k === XC.me ? 'YOU' : esc(xName(S, k))} · ${SEG_NM[ts][i]}${k.startsWith('b:') ? ' (bot)' : rd.has(k) ? ' ✓' : ''}</span>`;
+  const opp = S.tm[1 - myT] || [], on = opp.map(k => xName(S, k));
+  const h = mate(XC.me, seat ? seat.i : 0) + S.tm[myT].map((k, i) => k === XC.me ? '' : mate(k, i)).join('') +
+    `<span class="who" style="border-left-color:var(--q)">VS ${esc(on.slice(0, 2).join(', '))}${on.length > 2 ? ` +${on.length - 2}` : ''}</span>`;
   if (h !== XC.statKey){ XC.statKey = h; $('dStatus').innerHTML = h; }
 }
-// my strokes go out as small edits; my teammate's edits are painted onto my canvas as they arrive
+// bot teammates paint their part over the drawing time; my strokes go out as small edits; my teammates' edits are
+// painted onto their own parts of my canvas as they arrive
 function duoSyncTick(now){
-  const D = XC.ds; if (!D || !ED.grid || ED.n !== 64) return;
-  if (XC.bot && ED.enabled) botHelperTick(now);
-  if (!NET.named || now - D.lastPub < 250) return;
-  D.lastPub = now;
-  for (let i = 0; i < 4096; i++) if (ED.grid[i] !== D.base[i]){ D.base[i] = ED.grid[i]; D.log.push(i << 5 | ED.grid[i]); D.n++; }
-  if (D.log.length > 400) D.log.splice(0, D.log.length - 400);
-  const patch = {};
-  if (D.n !== D.snapN && (D.n - Math.max(0, D.snapN) > 280 || now - D.lastSnap > 5000)){ D.snapN = D.n; D.lastSnap = now; D.snap = encAny(D.base); patch.xf = {m:XC.mid, n:D.n, f:D.snap}; }
-  const room = Math.floor((3500 - (D.snap ? D.snap.length : 0)) / 3), k = clamp(Math.min(D.n - Math.max(0, D.snapN), D.log.length, 300), 0, Math.max(0, room));
-  const o = D.log.slice(D.log.length - k).map(opPack).join('');
-  const key = D.n + '|' + D.snapN; if (key !== D.lastKey){ D.lastKey = key; patch.xo = {m:XC.mid, n:D.n, o}; }
-  if (patch.xo || patch.xf) NET.named.presence(patch).catch(() => {});
-  // teammate
-  const pp = XC.partner && !XC.partner.startsWith('b:') ? xPeerOf(XC.partner) : null, pr = pp && pp.presence;
-  if (!pr) return;
-  const st = XC.pa, xo = pr.xo && pr.xo.m === XC.mid ? pr.xo : null, xf = pr.xf && pr.xf.m === XC.mid ? pr.xf : null;
+  const D = XC.ds, S = XC.s; if (!D || !S || !ED.grid || ED.n !== 64) return;
+  const ts = teamSize(S), seat = duoSeat(S, XC.me); if (!seat) return;
   let changed = false;
-  const from = xo ? xo.n - xo.o.length / 3 : Infinity;
-  if (xf && xf.n > st.a && (!xo || from > st.a)){
-    const g = decAny(xf.f, 4096);
-    for (let i = 0; i < 4096; i++) if (D.base[i] !== g[i] && ED.own[i] !== 1){ if (ED.grid[i] === D.base[i]) ED.grid[i] = g[i]; D.base[i] = g[i]; ED.own[i] = 2; }
-    st.a = xf.n; changed = true;
+  if (now - D.lastBot > 250){
+    D.lastBot = now;
+    const el = XINFO.duo.time - Math.max(0, (XC.endAt - now) / 1000), frac = clamp((el - 3) / (XINFO.duo.time * .72), 0, 1);
+    XC.team.forEach((k, i) => {
+      if (!k.startsWith('b:')) return;
+      const art = duoBotArt(S, seat.t), ord = duoBotOrder(S, seat.t, i), n = Math.floor(ord.length * frac), from = XC.botN[k] | 0;
+      for (let j = from; j < n; j++){ const c = ord[j]; ED.grid[c] = art[c]; D.base[c] = art[c]; ED.own[c] = 3; }
+      if (n > from){ XC.botN[k] = n; changed = true; }
+    });
   }
-  if (xo && st.a >= from && st.a < xo.n){
-    for (let j = (st.a - from) * 3; j < xo.o.length; j += 3){ const v = opUnpack(xo.o, j), c = v >> 5, col = v & 31; if (c < 4096){ ED.grid[c] = col; D.base[c] = col; ED.own[c] = 2; } }
-    st.a = xo.n; changed = true;
+  if (NET.named && now - D.lastPub >= 250){
+    D.lastPub = now;
+    for (let i = 0; i < 4096; i++) if (ED.grid[i] !== D.base[i]){ D.base[i] = ED.grid[i]; D.log.push(i << 5 | ED.grid[i]); D.n++; }
+    if (D.log.length > 400) D.log.splice(0, D.log.length - 400);
+    const patch = {};
+    if (D.n !== D.snapN && (D.n - Math.max(0, D.snapN) > 280 || now - D.lastSnap > 5000)){ D.snapN = D.n; D.lastSnap = now; D.snap = encAny(D.base); patch.xf = {m:XC.mid, n:D.n, f:D.snap}; }
+    const room = Math.floor((3500 - (D.snap ? D.snap.length : 0)) / 3), k = clamp(Math.min(D.n - Math.max(0, D.snapN), D.log.length, 300), 0, Math.max(0, room));
+    const o = D.log.slice(D.log.length - k).map(opPack).join('');
+    const key = D.n + '|' + D.snapN; if (key !== D.lastKey){ D.lastKey = key; patch.xo = {m:XC.mid, n:D.n, o}; }
+    if (patch.xo || patch.xf) NET.named.presence(patch).catch(() => {});
+    // teammates on other devices: only their own part is taken from what they send
+    XC.team.forEach((key, ti) => {
+      if (key === XC.me || key.startsWith('b:')) return;
+      const pp = xPeerOf(key), pr = pp && pp.presence; if (!pr) return;
+      const st = XC.pa[key] || (XC.pa[key] = {a:0}), m = segM(ts, ti);
+      const xo = pr.xo && pr.xo.m === XC.mid ? pr.xo : null, xf = pr.xf && pr.xf.m === XC.mid ? pr.xf : null;
+      const from = xo ? xo.n - xo.o.length / 3 : Infinity;
+      if (xf && xf.n > st.a && (!xo || from > st.a)){
+        const g = decAny(xf.f, 4096);
+        for (let i = 0; i < 4096; i++) if (m[i] && ED.grid[i] !== g[i]){ ED.grid[i] = g[i]; D.base[i] = g[i]; ED.own[i] = 2; }
+        st.a = xf.n; changed = true;
+      }
+      if (xo && st.a >= from && st.a < xo.n){
+        for (let j = (st.a - from) * 3; j < xo.o.length; j += 3){ const v = opUnpack(xo.o, j), c = v >> 5, col = v & 31; if (c < 4096 && m[c]){ ED.grid[c] = col; D.base[c] = col; ED.own[c] = 2; } }
+        st.a = xo.n; changed = true;
+      }
+    });
   }
   if (changed) edRender();
-}
-// ---------- the bot teammate ----------
-// It splits its own picture into background (sky, ground), small details (stars, clouds, grass) and the main subject.
-// It waits for you to start, then works around you: it outlines your shapes once you pause, adds details away from
-// your strokes and fills in the background last. It only draws the subject itself if you leave the canvas empty.
-function botHelperSetup(art){
-  const n = 64, cnt = new Array(32).fill(0);
-  for (let i = 0; i < n; i++) for (const j of [i, (n - 1) * n + i, i * n, i * n + n - 1]) cnt[art[j]]++;
-  const bg = cnt.indexOf(Math.max(...cnt)), seen = new Int32Array(n * n).fill(-1), comps = [];
-  for (let i = 0; i < n * n; i++){
-    if (art[i] === bg || seen[i] >= 0) continue;
-    const st = [i], cells = []; let edge = false; seen[i] = comps.length;
-    while (st.length){ const c = st.pop(), x = c % n, y = (c / n) | 0; cells.push(c); if (y === n - 1) edge = true;   // ground touches the bottom
-      for (const d of [c - 1, c + 1, c - n, c + n]){ if (d < 0 || d >= n * n || Math.abs((d % n) - x) > 1 || art[d] === bg || seen[d] >= 0) continue; seen[d] = comps.length; st.push(d); } }
-    comps.push({cells, edge});
-  }
-  const back = [], decor = [], subject = [];
-  for (let i = 0; i < n * n; i++) if (art[i] === bg) back.push(i);
-  for (const c of comps) (c.edge ? back : c.cells.length <= 40 ? decor : subject).push(...c.cells);
-  const byRow = (a, b) => a - b;
-  if (subject.length < 60){ subject.push(...decor.splice(0)); subject.push(...back.filter(c => art[c] !== bg)); }
-  return {art, back:back.sort(byRow), decor:decor.sort(() => Math.random() - .5), subject:subject.sort(byRow), t0:performance.now(), last:0, act:'', lastHuman:0, humanN:0, bi:0, di:0, si:0};
-}
-function botHelperTick(now){
-  const B = XC.bot, g = ED.grid, own = ED.own, paper = PALS.pico.paper, n = 64, el = (now - B.t0) / 1000;
-  if (now - B.last < 1000) return; B.last = now;
-  // what people drew: count it, and remember where they drew in the last few seconds
-  const isP = i => (own[i] === 1 || own[i] === 2) && g[i] !== paper;
-  if (!B.prev) B.prev = new Uint8Array(n * n);
-  if (!B.recent) B.recent = [];
-  let human = 0;
-  for (let i = 0; i < n * n; i++){ const p = isP(i) ? 1 : 0; human += p; if (p && !B.prev[i]) B.recent.push([i, now]); B.prev[i] = p; }
-  if (B.recent.length && B.recent[B.recent.length - 1][1] === now) B.lastHuman = now;
-  B.recent = B.recent.filter(r => now - r[1] < 4000).slice(-300);
-  const busy = new Uint8Array(n * n);   // stay out of the way where someone is drawing right now
-  for (const [c] of B.recent){ const x = c % n, y = (c / n) | 0; for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++){ const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < n && yy < n) busy[yy * n + xx] = 1; } }
-  const free = c => g[c] === paper && own[c] === 0 && !busy[c];
-  const nearPerson = c => { const x = c % n, y = (c / n) | 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++){ const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < n && yy < n && isP(yy * n + xx)) return true; } return false; };
-  let put = 0; const acts = []; const paint = (c, col) => { g[c] = col; own[c] = 3; put++; };
-  const take = (list, key, max, ok) => { let k = 0; while (B[key] < list.length && k < max){ const c = list[B[key]++]; if (free(c) && (!ok || ok(c))){ paint(c, B.art[c]); k++; } } return k; };
-  if (el < 8){ B.act = 'watching'; if (XC.s) duoStatus(XC.s); return; }
-  const paused = now - (B.lastHuman || 0) > 1500;
-  // 1. outline the shapes you filled in, whenever you stop for a moment
-  if (paused && human >= 20){ let k = 0;
-    for (let i = 0; i < n * n && k < 8; i++){
-      if (!isP(i) || DARK[g[i]] === g[i]) continue;
-      let solid = 0; for (const d of [i - 1, i + 1, i - n, i + n]) if (d >= 0 && d < n * n && isP(d)) solid++;
-      if (solid < 3) continue;
-      const x = i % n, y = (i / n) | 0;
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= n || yy >= n) continue; const c = yy * n + xx; if (g[c] === paper && own[c] === 0){ paint(c, DARK[DARK[g[i]]]); k++; } }
-    }
-    if (k) acts.push('outlining');
-  }
-  // 2. nothing drawn yet: start the main picture so the canvas isn't empty
-  if (human < 30 && take(B.subject, 'si', 8, c => !nearPerson(c))) acts.push('sketching');
-  // 3. small details (stars, clouds, grass) away from your strokes
-  if (el > 10 && take(B.decor, 'di', 4, c => !nearPerson(c))) acts.push('details');
-  // 4. the background, from the top down, around your drawing (never inside shapes you closed off)
-  if (el > 15){
-    const out = new Uint8Array(n * n), st = [];
-    for (let i = 0; i < n; i++) for (const j of [i, (n - 1) * n + i, i * n, i * n + n - 1]) if (!isP(j) && !out[j]){ out[j] = 1; st.push(j); }
-    while (st.length){ const c = st.pop(), x = c % n; for (const d of [c - 1, c + 1, c - n, c + n]){ if (d < 0 || d >= n * n || Math.abs((d % n) - x) > 1 || out[d] || isP(d)) continue; out[d] = 1; st.push(d); } }
-    // cells skipped now (someone drawing nearby) go back in the queue for later
-    let k = 0, tries = 0;
-    while (B.bi < B.back.length && k < 14 && tries++ < 400){ const c = B.back[B.bi++]; if (g[c] !== paper || own[c] !== 0 || !out[c]) continue; if (busy[c]){ B.back.push(c); continue; } paint(c, B.art[c]); k++; }
-    if (k) acts.push('background');
-  }
-  const act = acts[0] || (B.bi >= B.back.length && B.di >= B.decor.length ? 'done, your turn' : 'watching');
-  if (act !== B.act){ B.act = act; if (XC.s) duoStatus(XC.s); }
-  if (put) edChanged();
 }
 function duoFinal(){
   const D = XC.ds; if (!D || !NET.named) return;
@@ -4105,17 +4118,17 @@ function duoFinal(){
 let lastDuo = null;
 $('xrSave').onclick = () => { if (lastDuo) saveArt(lastDuo); };
 function duoResults(S){
-  const myT = duoTeamOf(S, XC.me), sc = S.res.map(v => v / 10), win = sc[0] === sc[1] ? -1 : sc[0] > sc[1] ? 0 : 1;
-  $('xrLbl').textContent = '2V2 RESULTS'; $('xrTitle').textContent = 'THEME: ' + S.th;
-  const body = $('xrBody'); body.innerHTML = `<div class="xbanner">${win < 0 ? "IT'S A TIE!" : win === myT ? 'YOUR TEAM WINS!' : 'THE OTHER TEAM WINS'}</div><div class="duores"></div><p class="sub" style="text-align:center">The bot judges scored both team drawings out of 10.</p>`;
+  const ts = teamSize(S), myT = duoTeamOf(S, XC.me), sc = S.res.map(v => v / 10), win = sc[0] === sc[1] ? -1 : sc[0] > sc[1] ? 0 : 1;
+  $('xrLbl').textContent = `${ts}V${ts} RESULTS`; $('xrTitle').textContent = 'THEME: ' + S.th;
+  const body = $('xrBody'); body.innerHTML = `<div class="xbanner">${win < 0 ? "IT'S A TIE!" : win === myT ? 'YOUR TEAM WINS!' : myT < 0 ? `TEAM ${win + 1} WINS!` : 'THE OTHER TEAM WINS'}</div><div class="duores"></div><p class="sub" style="text-align:center">The bot judges scored both team drawings out of 10.</p>`;
   for (let t = 0; t < 2; t++){
     const d = document.createElement('div'); d.className = 'duocard' + (t === win ? ' win' : '');
-    d.innerHTML = `<div class="lbl">${t === myT ? 'YOUR TEAM' : 'OTHER TEAM'}</div><div class="nm"></div><div class="cv"></div><div class="sc">${sc[t].toFixed(1)} / 10</div><small>“${esc((S.tt || [])[t] || '')}”</small>`;
-    d.querySelector('.nm').textContent = S.tm[t].map(k => xName(S, k)).join(' + ');
+    d.innerHTML = `<div class="lbl">${t === myT ? 'YOUR TEAM' : myT < 0 ? 'TEAM ' + (t + 1) : 'OTHER TEAM'}</div><div class="nm"></div><div class="cv"></div><div class="sc">${sc[t].toFixed(1)} / 10</div><small>“${esc((S.tt || [])[t] || '')}”</small>`;
+    d.querySelector('.nm').textContent = S.tm[t].map(k => xName(S, k)).join(', ');
     d.querySelector('.cv').appendChild(smallCanvas(duoCanvas(S, t), 'pico', 256));
     body.querySelector('.duores').appendChild(d);
   }
-  lastDuo = myT >= 0 ? {grid:duoCanvas(S, myT), pal:'pico', theme:S.th, score:sc[myT], place:win < 0 ? 0 : win === myT ? 1 : 2, mode:'2v2'} : null;
+  lastDuo = myT >= 0 ? {grid:duoCanvas(S, myT), pal:'pico', theme:S.th, score:sc[myT], place:win < 0 ? 0 : win === myT ? 1 : 2, mode:`${ts}v${ts}`} : null;
   if (win === myT){ confetti(140); SFX.fanfare(); } else SFX.land();
   xAward(win < 0 ? 45 : win === myT ? 60 : 30, win === myT);
 }
