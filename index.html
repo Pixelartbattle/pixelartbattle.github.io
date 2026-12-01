@@ -266,7 +266,7 @@ h2{font-family:var(--display);font-weight:400;font-size:20px;margin:0;line-heigh
 @keyframes land{0%{transform:scale(1.25)}100%{transform:scale(1)}}
 
 #vDraw{grid-template-rows:auto minmax(min-content,1fr) auto;gap:10px}
-.dmain{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;justify-items:center;min-height:0;--uh:calc(100dvh - var(--adh,0px));--t:clamp(30px, calc((var(--uh) - 150px) / 5.6), 52px);--s:clamp(19px, calc((var(--uh) - 150px) / 9), 36px)}
+.dmain{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;justify-items:center;min-height:0;--uh:calc(100dvh - var(--adh,0px));--t:clamp(30px, calc((var(--uh) - 150px) / 4.6), 52px);--s:clamp(19px, calc((var(--uh) - 150px) / 9), 36px)}
 .bwrap{container-type:size;align-self:stretch;justify-self:stretch;min-height:150px;min-width:150px;display:grid;place-items:center}
 .board{width:min(100cqw, 100cqh, 820px);aspect-ratio:1;position:relative;border:6px solid var(--w);box-shadow:8px 8px 0 rgba(0,0,0,.5);background:var(--w);touch-action:none}
 .board canvas{width:100%;height:100%;cursor:crosshair;touch-action:none}
@@ -296,7 +296,7 @@ h2{font-family:var(--display);font-weight:400;font-size:20px;margin:0;line-heigh
   .palette{order:2;grid-template-columns:repeat(8,minmax(0,40px));gap:4px;width:100%;justify-content:center}
   .swatch{width:100%;height:auto;aspect-ratio:1}
   .palsel{grid-column:1/-1}
-  .tools{order:3;grid-template-columns:repeat(9,minmax(0,52px));gap:4px;width:100%;justify-content:center}
+  .tools{order:3;grid-template-columns:repeat(8,minmax(0,52px));gap:4px;width:100%;justify-content:center}
   .tool{width:100%;height:auto;aspect-ratio:1}
   .tool svg{width:18px;height:18px}
 }
@@ -2327,7 +2327,7 @@ const ICON = {
   grid:'<svg viewBox="0 0 8 8"><path fill="currentColor" d="M0 0h8v1H0z M0 7h8v1H0z M0 0h1v8H0z M7 0h1v8H7z M3 0h1v8H3z M0 3h8v1H0z"/></svg>',
   clear:'<svg viewBox="0 0 8 8"><path fill="currentColor" d="M1 1h2v1h1V1h1v1H4v1h1v1H4v1h1v1H4v1H3V6H2v1H1V6h1V5h1V4H2V3H1z M5 1h2v1H6v1H5z M5 5h1v1h1v1H5z"/></svg>'
 };
-const TOOLS = [['pen', 'PEN', 'B'], ['brush', 'BIG', 'N'], ['fill', 'FILL', 'G'], ['pick', 'PICK', 'I'], ['erase', 'ERASE', 'E'], ['mirror', 'MIRROR', 'M'], ['undo', 'UNDO', 'Z'], ['redo', 'REDO', 'Y'], ['clear', 'CLEAR', '']];
+const TOOLS = [['pen', 'PEN', 'B'], ['brush', 'BIG', 'N'], ['fill', 'FILL', 'G'], ['erase', 'ERASE', 'E'], ['mirror', 'MIRROR', 'M'], ['undo', 'UNDO', 'Z'], ['redo', 'REDO', 'Y'], ['clear', 'CLEAR', '']];
 function buildTools(){
   $('tools').innerHTML = TOOLS.map(([id, label, key]) => `<button class="tool" data-tool="${id}" aria-label="${label}${key ? ' (' + key + ')' : ''}" title="${label}${key ? ' (' + key + ')' : ''}">${ICON[id]}<span>${label}</span></button>`).join('');
   $('tools').querySelectorAll('[data-tool]').forEach(b => b.onclick = () => toolAction(b.dataset.tool));
@@ -2366,7 +2366,7 @@ function buildPalette(){
   const order = ED.only ? ED.only : pal.length > 16 ? pal.map((_, k) => k % 2 ? 16 + (k >> 1) : k >> 1) : pal.map((_, k) => k);
   $('palette').innerHTML = order.map(i => `<button class="swatch" style="background:${pal[i]}" data-c="${i}" aria-label="Color ${i + 1}" aria-pressed="${ED.color === i}"></button>`).join('') +
     `<select class="palsel" id="palSel" aria-label="Palette"${ED.only ? ' hidden' : ''}>${prof.unl.map(p => `<option value="${p}"${p === ED.pal ? ' selected' : ''}>${PALS[p].n}</option>`).join('')}</select>`;
-  $('palette').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { ED.color = +b.dataset.c; if (ED.tool === 'erase' || ED.tool === 'pick') ED.tool = 'pen'; syncTools(); buildPaletteSel(); SFX.click(990); });
+  $('palette').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { ED.color = +b.dataset.c; if (ED.tool === 'erase') ED.tool = 'pen'; syncTools(); buildPaletteSel(); SFX.click(990); });
   $('palSel').onchange = e => { const old = PALS[ED.pal].paper; ED.pal = e.target.value; const np = PALS[ED.pal].paper; for (let i = 0; i < ED.grid.length; i++) if (ED.grid[i] === old) ED.grid[i] = np; buildPalette(); edChanged(); };
 }
 function buildPaletteSel(){ $('palette').querySelectorAll('[data-c]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.c === ED.color)); }
@@ -2395,7 +2395,6 @@ function flood(x, y, c){
 edCv.addEventListener('pointerdown', e => {
   if (!ED.enabled) return; e.preventDefault(); auInit();
   const [x, y] = cellOf(e), N = ED.n; if (x < 0 || x >= N || y < 0 || y >= N) return;
-  if (ED.tool === 'pick'){ ED.color = ED.grid[y * N + x]; ED.tool = 'pen'; ED.size = 1; syncTools(); buildPaletteSel(); SFX.click(990); return; }
   if (ED.seg && !ED.seg[y * N + x]){ const nowT = performance.now(); if (!(nowT - (ED.segWarn || 0) < 2500)){ ED.segWarn = nowT; toast('That part belongs to a teammate. Draw inside your yellow box!'); } ED.segFlash = nowT; edRender(); setTimeout(edRender, 650); return; }
   pushUndo();
   if (ED.tool === 'fill'){ flood(x, y, ED.color); if (ED.mirror){ const mx = mirX(x); flood(mx, y, ED.color); } edChanged(); SFX.fill(); return; }
@@ -2417,7 +2416,7 @@ addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
     if ((e.ctrlKey || e.metaKey) && k === 'z'){ e.preventDefault(); toolAction(e.shiftKey ? 'redo' : 'undo'); return; }
     if ((e.ctrlKey || e.metaKey) && k === 'y'){ e.preventDefault(); toolAction('redo'); return; }
-    const map = {b:'pen', p:'pen', n:'brush', g:'fill', f:'fill', i:'pick', e:'erase', m:'mirror', z:'undo', y:'redo'};
+    const map = {b:'pen', p:'pen', n:'brush', g:'fill', f:'fill', e:'erase', m:'mirror', z:'undo', y:'redo'};
     if (map[k]){ toolAction(map[k]); return; }
     if (/^[0-9]$/.test(k)){ const c = k === '0' ? 9 : +k - 1; if (ED.only){ if (ED.only[c] !== undefined) ED.color = ED.only[c]; } else ED.color = c; buildPaletteSel(); return; }
   }
@@ -2961,20 +2960,20 @@ function openModeSheet(k){
       <div class="row end"><button class="btn ghost" data-close>CLOSE</button>${d.s ? '<button class="btn pink" data-go="share">SHARE MY SCORE</button>' : ''}</div>`
     : `<div class="row end"><button class="btn ghost" data-close>CLOSE</button><button class="btn" data-go="daily">PLAY DAILY #${dayNum()}</button></div>`;
   else if (k === 'duo'){ const cur = clamp(prof.duoTs | 0 || 2, 2, 5);
-    btns = `<div class="lbl">Team size with bots</div><div class="seg" id="duoTs">${[2, 3, 4, 5].map(t => `<button data-t="${t}" aria-pressed="${t === cur}">${t}V${t}</button>`).join('')}</div>
-      <div class="row end"><button class="btn ghost" data-go="bots">PLAY WITH BOTS</button><button class="btn" data-go="find">FIND 2V2 MATCH</button></div>`; }
+    btns = `<div class="lbl">Team size</div><div class="seg" id="duoTs">${[2, 3, 4, 5].map(t => `<button data-t="${t}" aria-pressed="${t === cur}">${t}V${t}</button>`).join('')}</div>
+      <div class="row end"><button class="btn ghost" data-go="bots">PLAY WITH BOTS</button><button class="btn" data-go="find" id="duoFind">FIND ${cur}V${cur} MATCH</button></div>`; }
   else btns = `<div class="row end"><button class="btn ghost" data-go="bots">PLAY WITH BOTS</button><button class="btn" data-go="find">FIND MATCH</button></div>`;
   const box = openSheet(`<div class="shead"><span class="mth"></span><div><h2 id="sheetTitle">${m.nm}</h2><small>${esc(m.tag)}</small></div><button class="ib" data-close aria-label="Close">✕</button></div>
-    <p class="sdesc">${esc(m.desc)}</p>${k !== 'daily' && k !== 'duo' ? '<p class="sdesc" style="color:var(--s);font-size:15px">In a Private Room, up to 12 players can play this.</p>' : ''}${k === 'duo' ? '<p class="sdesc" style="color:var(--s);font-size:15px">Matchmaking is 2v2. In a Private Room the host picks 2v2, 3v3, 4v4 or 5v5, and bots fill any empty spots.</p>' : ''}${k === 'daily' && !d ? '<p class="sdesc" style="color:var(--s);font-size:15px">You only get one try, so don\'t leave in the middle.</p>' : ''}${btns}`, m.col);
+    <p class="sdesc">${esc(m.desc)}</p>${k !== 'daily' && k !== 'duo' ? '<p class="sdesc" style="color:var(--s);font-size:15px">In a Private Room, up to 12 players can play this.</p>' : ''}${k === 'duo' ? '<p class="sdesc" style="color:var(--s);font-size:15px">Pick 2v2, 3v3, 4v4 or 5v5, then play with bots or find real players. If not enough people are searching, bots fill the empty spots. In a Private Room the host picks the team size.</p>' : ''}${k === 'daily' && !d ? '<p class="sdesc" style="color:var(--s);font-size:15px">You only get one try, so don\'t leave in the middle.</p>' : ''}${btns}`, m.col);
   modeThumb(box.querySelector('.mth'), m);
-  box.querySelectorAll('#duoTs button').forEach(b => b.onclick = () => { prof.duoTs = +b.dataset.t; saveProf(); box.querySelectorAll('#duoTs button').forEach(x => x.setAttribute('aria-pressed', x === b)); SFX.click(); });
+  box.querySelectorAll('#duoTs button').forEach(b => b.onclick = () => { prof.duoTs = +b.dataset.t; saveProf(); box.querySelectorAll('#duoTs button').forEach(x => x.setAttribute('aria-pressed', x === b)); const f = box.querySelector('#duoFind'); if (f) f.textContent = `FIND ${b.dataset.t}V${b.dataset.t} MATCH`; SFX.click(); });
   box.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
     const go = b.dataset.go; auInit();
     if (go === 'share'){ shareDaily(); return; }
     closeSheet();
     if (go === 'daily') startDaily();
     else if (go === 'bots') xLocal(k);
-    else startQueue(MM_KIND[k]);
+    else startQueue(k === 'duo' ? duoKind(clamp(prof.duoTs | 0 || 2, 2, 5)) : MM_KIND[k]);
   });
 }
 // private room: the host picks from the same list
@@ -3736,10 +3735,14 @@ $('bFind').onclick = () => { auInit(); startQueue(false); };
 $('bRanked').onclick = () => { auInit(); startQueue(true); };
 function myLobbyPeer(){ const m = NET.lobbyPeers.find(p => p.sameTab); return m ? m.peer : ''; }
 function setLobbyQ(q){ const k = JSON.stringify(q); if (k === MM.lastQ) return; MM.lastQ = k; if (NET.room) NET.room.presence({[qKey()]:q}).catch(() => {}); }
-const mmMax = () => MM.kind === 'd' ? 4 : MM.kind === 'y' ? 12 : 8;
-const MM_LBL = {q:'', r:'RANKED ', d:'2V2 ', c:'CHARADES ', p:'PICASSO ', b:'BLITZ ', t:'3-COLOR ', o:'COPYCAT ', i:'IMPOSTER ', y:'BATTLE ROYALE '};
+// Team Battle has one queue per team size: d (2v2), d3, d4 and d5
+const mmTs = () => MM.kind === 'd' ? 2 : /^d[345]$/.test(MM.kind || '') ? +MM.kind[1] : 2;
+const duoKind = ts => ts > 2 ? 'd' + ts : 'd';
+const mmMax = () => MM_MODE[MM.kind] === 'duo' ? 2 * mmTs() : MM.kind === 'y' ? 12 : 8;
+const MM_LBL = {q:'', r:'RANKED ', d:'2V2 ', d3:'3V3 ', d4:'4V4 ', d5:'5V5 ', c:'CHARADES ', p:'PICASSO ', b:'BLITZ ', t:'3-COLOR ', o:'COPYCAT ', i:'IMPOSTER ', y:'BATTLE ROYALE '};
 const MM_KIND = {duo:'d', cha:'c', pic:'p', blz:'b', tri:'t', cpy:'o', imp:'i', roy:'y'}, MM_MODE = {};
 for (const k in MM_KIND) MM_MODE[MM_KIND[k]] = k;
+MM_MODE.d3 = MM_MODE.d4 = MM_MODE.d5 = 'duo';
 function startQueue(kind){
   if (kind === undefined) kind = MM.kind; else if (kind === true) kind = 'r'; else if (kind === false) kind = 'q';
   if (MM.lastQ && MM.lastQ !== 'null') setLobbyQ(null);
@@ -3819,7 +3822,7 @@ async function mmTick(){
     renderQueue(rem);
     if (MM.cdEnd && (now >= MM.cdEnd || hum >= mmMax())){
       MM.cdEnd = 0; setLobbyQ({t:MM.t, h:NET.code, n:hum, g:1}); stopQueue(true);
-      NET.cfg = {max:mmMax(), bots:0, time:120, mode:MM_MODE[MM.kind] || 'classic'}; hostStart();
+      NET.cfg = {max:mmMax(), bots:0, time:120, mode:MM_MODE[MM.kind] || 'classic', ts:mmTs()}; hostStart();
     }
   } else {
     const hum = roomHumans(), idx = hum.findIndex(p => p.sameTab);
@@ -3837,7 +3840,7 @@ async function mmTick(){
 // ---------- other gamemodes: team battle (2v2 to 5v5) and charades ----------
 // The host (or your own device, in a game with only bots) runs the match and shares a snapshot `x`;
 // every device, the host included, draws the screen from that same snapshot.
-const XINFO = {duo:{name:'TEAM BATTLE', max:4, time:180}, cha:{name:'CHARADES', max:8, turn:60},
+const XINFO = {duo:{name:'TEAM BATTLE', max:10, time:180}, cha:{name:'CHARADES', max:8, turn:60},
   blz:{name:'BLITZ', max:8, rounds:5, time:30, fill:4, bots:3},
   tri:{name:'3-COLOR', max:8, rounds:3, time:90, fill:4, bots:3},
   cpy:{name:'COPYCAT', max:8, rounds:3, time:45, show:5, fill:4, bots:3},
@@ -3846,7 +3849,7 @@ const XINFO = {duo:{name:'TEAM BATTLE', max:4, time:180}, cha:{name:'CHARADES', 
 // modes where everyone draws at the same time each round
 const ARENA = {blz:1, tri:1, cpy:1, imp:1, roy:1};
 // in a private room every mode can have the whole room (up to 12 players; team battle 2v2 to 5v5); matchmaking keeps each mode's own size
-const roomTs = () => clamp(NET.mm ? 2 : NET.cfg.ts | 0 || 2, 2, 5);
+const roomTs = () => clamp(NET.cfg.ts | 0 || (NET.mm ? mmTs() : 2), 2, 5);
 const roomCap = mode => mode === 'duo' ? 2 * roomTs() : NET.mm && XINFO[mode] ? XINFO[mode].max : NET.cfg.max;
 const noPlayers = tag => tag.split(' · ').filter(t => !/player/.test(t)).join(' · ');
 let XG = null;
@@ -4883,7 +4886,7 @@ $('xrRoom').onclick = () => {
   updateOpenPresence(); show('scrRoom'); renderRoom();
 };
 $('xrAgain').onclick = () => { auInit(); if (appMode === 'xlocal' || !NET.named) xLocal(XC.kind || lastX); else if (appMode === 'xhost') hostStart(); };
-$('xrFind').onclick = () => { auInit(); const k = MM_KIND[XC.kind] || 'c'; if (NET.named) leaveRoom(); XG = null; showView(null); startQueue(k); };
+$('xrFind').onclick = () => { auInit(); const k = XC.kind === 'duo' && MM_MODE[MM.kind] === 'duo' ? MM.kind : MM_KIND[XC.kind] || 'c'; if (NET.named) leaveRoom(); XG = null; showView(null); startQueue(k); };
 
 // ---------- main tick ----------
 let lastTickSec = -1, lastFrame = performance.now();
