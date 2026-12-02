@@ -3157,7 +3157,7 @@ const mPkt = (h, body) => { const len = []; let n = body.length; do { let d = n 
 // minimal MQTT 3.1.1 client over WebSocket (QoS 0, clean session, reconnects by itself)
 function mqttConn(url, clientId, willTopic, on){
   const c = {ok:false, closed:false, subs:[], ws:null, tries:0};
-  let buf = new Uint8Array(0), ping = 0, cto = 0;
+  let buf = new Uint8Array(0), ping = 0, cto = 0, lastRx = 0;
   const send = b => { if (c.ws && c.ws.readyState === 1){ try { c.ws.send(b); } catch(e){} } };
   const subPkt = f => mPkt(0x82, u8cat([Uint8Array.of(0, 1), mStr(f), Uint8Array.of(0)]));
   c.publish = (topic, payload, retain) => { if (c.ok) send(mPkt(0x30 | (retain ? 1 : 0), u8cat([mStr(topic), TXE.encode(payload)]))); };
@@ -3189,10 +3189,25 @@ function mqttConn(url, clientId, willTopic, on){
     cto = setTimeout(() => { try { ws.close(); } catch(e){} }, 8000);
     // CONNECT: clean session, keep-alive 30s, last will = empty retained message on my topic (clears my state)
     ws.onopen = () => send(mPkt(0x10, u8cat([Uint8Array.of(0, 4, 77, 81, 84, 84, 4, 0x02 | 0x04 | 0x20, 0, 30), mStr(clientId), mStr(willTopic), Uint8Array.of(0, 0)])));
-    ws.onmessage = e => { if (c.ws !== ws) return; buf = u8cat([buf, new Uint8Array(e.data)]); try { parse(); } catch(err){ buf = new Uint8Array(0); } };
+    ws.onmessage = e => { if (c.ws !== ws) return; lastRx = Date.now(); buf = u8cat([buf, new Uint8Array(e.data)]); try { parse(); } catch(err){ buf = new Uint8Array(0); } };
     ws.onclose = ws.onerror = () => { if (c.ws !== ws) return; c.ws = null; clearTimeout(cto); const was = c.ok; c.ok = false; if (was) on.down(); retry(); };
   }
-  ping = setInterval(() => send(Uint8Array.of(0xC0, 0)), 15000);
+  // A connection can die without telling the page (a phone that slept, wifi that switched): the relay stops answering
+  // and the player list freezes until a refresh. The relay answers every ping, so a connection that has heard nothing
+  // for 40 seconds is dropped and opened again, and everything is sent fresh.
+  const kick = () => {
+    const ws = c.ws; if (!ws || c.closed) return;
+    c.ws = null; clearTimeout(cto); const was = c.ok; c.ok = false; ws.onclose = ws.onerror = ws.onmessage = null;
+    try { ws.close(); } catch(e){}
+    if (was) on.down(); c.tries = 0; open();
+  };
+  ping = setInterval(() => { if (c.ok && Date.now() - lastRx > 40000){ kick(); return; } send(Uint8Array.of(0xC0, 0)); }, 15000);
+  // coming back to the page (unlocking the phone, switching back to the tab, wifi back): check right away
+  c.check = () => {
+    if (c.closed || !c.ws) return;
+    if (!c.ok){ if (c.ws.readyState !== 1){ kick(); } return; }
+    const t0 = Date.now(); send(Uint8Array.of(0xC0, 0)); setTimeout(() => { if (c.ok && lastRx < t0) kick(); }, 4000);
+  };
   open();
   return c;
 }
@@ -3218,6 +3233,10 @@ function relayConns(){
     c.subscribe(RELAY_ON + '+');
     return c;
   });
+  if (typeof document !== 'undefined' && typeof addEventListener === 'function'){
+    const wake = () => { if (!document.hidden) RL.conns.forEach(c => c.check()); };
+    document.addEventListener('visibilitychange', wake); addEventListener('online', wake); addEventListener('pageshow', wake); addEventListener('focus', wake);
+  }
   return RL.conns;
 }
 // online flags: when a player shows up in any room, watch their flag; if it is missing or gets cleared, they are gone
@@ -3431,7 +3450,7 @@ function setupNamed(nr, code, host, max, mm){
   if (!host) NET.joinTimer = setTimeout(() => { if (!findHost()){ if (NET.mm){ MM.bad[code] = 1; leaveRoom(); return; } leaveRoom(); appMode = 'menu'; show('scrOnline'); joinDone(false, code); } }, 6500);
 }
 // if two players both think they host (one dropped out for a moment and came back), the newest handover wins
-const hostOf = peers => { let best = null; for (const p of peers) if (p.presence && p.presence.host === 1 && !p.sameTab && (!best || (p.presence.hg | 0) > (best.presence.hg | 0))) best = p; return best; };
+const hostOf = peers => { let best = null; for (const p of peers) if (p.presence && p.presence.host === 1 && !p.sameTab && (!best || (p.presence.hg | 0) > (best.presence.hg | 0) || ((p.presence.hg | 0) === (best.presence.hg | 0) && p.peer < best.peer))) best = p; return best; };
 function findHost(){ return NET.named ? hostOf(NET.named.peers()) : null; }
 function kickList(){ if (NET.host) return NET.kicked || new Set(); const h = findHost(); return new Set(h && Array.isArray(h.presence.kick) ? h.presence.kick.map(String) : []); }
 function roomHumans(){ const k = kickList(); return NET.named ? NET.named.peers().filter(p => p.presence && typeof p.presence.nm === 'string' && !k.has(p.peer)).sort((a, b) => (+a.presence.j || 0) - (+b.presence.j || 0)) : []; }
@@ -3601,13 +3620,45 @@ function checkVersions(peers){
   else if (others.some(p => (+p.presence.v || 1) > GAME_V)){ NET.vWarn = 1; toast('A newer version of Pixel Battle is out. Refresh the page or get the newest file.'); }
 }
 const LIVE = ['theme', 'draw', 'collect', 'vote'];
+// The host left a private room: everyone still there works out the same "random" new host (a shuffle seeded by the
+// room code and how many times the host has changed), so no extra messages are needed. If that player doesn't
+// take over within 6 seconds (they left too), the next one in the shuffle does.
+function electHost(){
+  if (!NET.named || NET.host || NET.mm || !NET.hostLostAt) return;
+  if (findHost()){ NET.hostLostAt = 0; return; }
+  const ids = roomHumans().map(p => p.peer).sort(), me = NET.named.peers().find(p => p.sameTab);
+  if (!ids.length || !me) return;
+  let h = 2166136261; for (const ch of NET.code + ':' + (NET.hg | 0) + ':' + (NET.hostPeer || '')) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  const turn = Math.floor((performance.now() - NET.hostLostAt) / 6000);
+  if (ids[(h + turn) % ids.length] === me.peer) roomTakeOver();
+}
+function roomTakeOver(){
+  const prev = NET.hcfg || {}, kick = NET.last && Array.isArray(NET.last.kick) ? NET.last.kick.map(String).slice(-30) : [];
+  NET.host = true; NET.hg = (NET.hg | 0) + 1; NET.hostLostAt = 0; NET.hostPeer = ''; NET.hadHost = true;
+  NET.cfg = Object.assign({max:12, bots:0, time:120, mode:'classic', vis:'code'}, prev); NET.kicked = new Set(kick);
+  GS = null; XG = null; XC.s = null; appMode = 'room'; ED.enabled = false; musicStop(); showView(null);
+  NET.named.presence({host:1, hg:NET.hg, ph:'room', cfg:NET.cfg, kick:kick.length ? kick : null, rk:0, mid:null, x:null, ord:null, res:null, rdy:0, dr:null, vt:null, xo:null, xf:null, xr:0, xg:null, xc:null}).catch(() => {});
+  updateOpenPresence(); show('scrRoom'); renderRoom(); SFX.click(990);
+  toast("The host left, so you're the new host! Pick a mode and start when everyone's ready.");
+}
+// the host left while everyone was in the room, on the results, or mid-match in one of the newer modes:
+// everyone goes back to the room and a new host is picked
+function hostGoneToRoom(msg){
+  if (!NET.hostLostAt) NET.hostLostAt = performance.now();
+  if (appMode === 'xclient' || appMode === 'client'){
+    XC.s = null; xDrawReset(); GS = null; ED.enabled = false; musicStop(); showView(null);
+    NET.named.presence({xo:null, xf:null, xr:0, xg:null, xc:null, dr:null, vt:null, rdy:0}).catch(() => {});
+    appMode = 'room'; show('scrRoom'); renderRoom(); if (msg) toast(msg);
+  }
+  electHost();
+}
 // The host left mid-match: the match moves to the next player (in join order) instead of ending for everyone.
 function hostWatch(){
   if (appMode !== 'client' || !NET.named || !NET.hostLostAt) return;
   if (findHost()){ NET.hostLostAt = 0; return; }
   const peers = NET.named.peers(), me = peers.find(p => p.sameTab), keys = (NET.pk || []).filter(k => peers.some(p => 'p:' + p.peer === k));
   const turn = Math.floor((performance.now() - NET.hostLostAt) / 7000);   // if the next in line doesn't respond within 7s, the one after takes it
-  if (!me || !keys.includes('p:' + me.peer) || turn > keys.length){ NET.noPen = true; toast('The match ended because the host left.'); leaveRoom(); toMenu(); return; }
+  if (!me || !keys.includes('p:' + me.peer) || turn > keys.length){ NET.noPen = true; NET.hostLostAt = 0; hostGoneToRoom('The match ended because the host left. Picking a new host…'); return; }
   if (keys[Math.min(turn, keys.length - 1)] === 'p:' + me.peer) becomeHost();
 }
 function becomeHost(){
@@ -3656,21 +3707,31 @@ function onRoomPeers(ch){
     // players left mid-vote and only two are left: switch to bot judges so they can't vote on each other
     setVoteMode(); GS.end = Math.min(GS.end, performance.now() + voteSeconds() * 1000); showVote(); hostSync(true);
   }
+  if (NET.host && appMode === 'room' && !NET.mm){
+    const rival = hostOf(ch.peers), me = ch.peers.find(p => p.sameTab);
+    if (rival && me && ((rival.presence.hg | 0) > (NET.hg | 0) || ((rival.presence.hg | 0) === (NET.hg | 0) && rival.peer < me.peer))){
+      NET.host = false; NET.hadHost = true; NET.hostPeer = rival.peer; NET.room && NET.room.presence({open:null}).catch(() => {});
+      NET.named.presence({host:null, hg:null, ph:null, cfg:null, kick:null}).catch(() => {}); toast(`${cleanName(rival.presence.nm) || 'Another player'} is hosting this room now.`); renderRoom(); return;
+    }
+  }
   if (NET.host){ if (appMode === 'room') renderRoom(); if (ch.joined.length || ch.left.length) updateOpenPresence(); if (GS && GS.phase === 'draw') renderDrawStatus(); return; }
   const h = hostOf(ch.peers);
   if (!h){
     if (NET.hadHost && appMode === 'xclient'){
       if (NET.mm && !$('vXRes').hidden){ leaveRoom(); return; }
-      toast('The host left, so the match ended.'); leaveRoom(); toMenu(); return;
+      if (NET.mm){ toast('The host left, so the match ended.'); leaveRoom(); toMenu(); return; }
+      hostGoneToRoom('The host left, so the match ended. Picking a new host…'); return;
     }
     if (NET.hadHost){
       if (appMode === 'client' && LIVE.includes(NET.phase)){ if (!NET.hostLostAt) NET.hostLostAt = performance.now(); hostWatch(); return; }
       if (NET.mm && !$('vRes').hidden){ toast('The host left the lobby.'); leaveRoom(); }
       else if (NET.mm){ toast('That lobby closed. Searching again…'); leaveRoom(); startQueue(); }
-      else { toast('The host left, so the room closed.'); leaveRoom(); toMenu(); }
+      else hostGoneToRoom(appMode === 'client' ? 'The host left. Picking a new host…' : '');
     }
     return;
   }
+  // a new host was picked after the old one left: say who it is
+  if (NET.hostPeer && NET.hostPeer !== h.peer && appMode === 'room' && !NET.mm) toast(`The host left. ${cleanName(h.presence.nm) || 'Another player'} is the new host.`);
   if (NET.hostPeer && NET.hostPeer !== h.peer && appMode === 'client' && LIVE.includes(NET.phase)) toast('The host left, so the match moved to another player. Keep going!');
   NET.hostLostAt = 0; NET.hostPeer = h.peer; NET.hg = h.presence.hg | 0;
   NET.hadHost = true; clearTimeout(NET.joinTimer);
@@ -4902,6 +4963,7 @@ function tick(){
     else if (GS.phase === 'vote'){ if (GS.net && hostAllVoted()) GS.end = Math.min(GS.end, now + 900); if (now >= GS.end) nextVote(); }
     if (GS && GS.net) hostSync(false);
   } else if (appMode === 'client'){ if (NET.hostLostAt) hostWatch(); if (NET.phase === 'draw' && ED.enabled) flushMyDrawing(); }
+  else if (appMode === 'room' && NET.hostLostAt && !NET.host) electHost();
   if (XG && (appMode === 'xhost' || appMode === 'xlocal')) xHostTick(now);
   if (xOn()) xLocalTick(now);
   // timers UI
