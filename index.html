@@ -3677,6 +3677,7 @@ function renderRoom(){
   else if (mode !== 'classic') $('roomMode').textContent = mode === 'duo' ? (ts => `${ts}V${ts} team battle · ${hum.length > 2 * ts ? `first ${2 * ts} play` : 'bots fill empty spots'} · 3:00 to draw`)(clamp(+cfg.ts || 2, 2, 5)) : `Charades · up to ${cfg.max} players · 60s turns`;
   $('roomMode').textContent += (cfg.vis === 'open' ? ' · anyone can join' : ' · code only');
   $('hostCtl').hidden = !NET.host; $('guestWait').hidden = NET.host;
+  $('guestWait').textContent = !NET.host && NET.last && NET.last.ph && NET.last.ph !== 'room' ? 'This room is in the middle of a match. You’ll join the next one when it ends.' : 'Waiting for the host to start…';
   if (NET.host){
     const cap = Math.min(NET.cfg.max, roomCap(mode)), humans = Math.min(hum.length, cap); NET.cfg.bots = clamp(NET.cfg.bots, 0, cap - humans); $('rbN').textContent = NET.cfg.bots;
     $('roomVisSel').innerHTML = [['open', 'ANYONE (LISTED)'], ['code', 'CODE ONLY']].map(([k, l]) => `<button data-v="${k}" aria-pressed="${k === (NET.cfg.vis || 'code')}">${l}</button>`).join('');
@@ -3949,7 +3950,11 @@ function onRoomPeers(ch){
     const meP = NET.named.peers().find(p => p.sameTab);
     if (Array.isArray(pr.pk) && meP && !pr.pk.includes('p:' + meP.peer)){
       if (NET.mm){ mmBounce(); return; }
-      toast(`That room is full (${(NET.hcfg && NET.hcfg.max) || 12} players).`); leaveRoom(); toMenu(); return;
+      const max = (NET.hcfg && NET.hcfg.max) || 12;
+      if (roomHumans().length > max){ toast(`That room is full (${max} players).`); leaveRoom(); toMenu(); return; }
+      // joined while a match is going on: wait in the room and play the next one
+      if (NET.busyMid !== pr.mid){ NET.busyMid = pr.mid; toast('This room is in the middle of a match. You’ll join the next one.'); renderRoom(); }
+      return;
     }
     NET.mid = pr.mid; NET.big = !!pr.big; NET.theme = String(pr.th || '').slice(0, 30); noteTheme(NET.theme); NET.bots = Array.isArray(pr.bs) ? pr.bs.slice(0, 12) : []; NET.ready = false; NET.myVotes = {}; NET.phase = ''; NET.vi = -1; NET.resShown = '';
     NET.cache = {};
@@ -3969,7 +3974,7 @@ function onRoomPeers(ch){
     if (phaseChanged && NET.ranked){ const me = ch.peers.find(p => p.sameTab); rankedArm(NET.mid, (NET.pk || []).filter(k => !me || k !== 'p:' + me.peer)); }
     if (phaseChanged){ xDrawReset(); showView('vDraw'); $('dTheme').textContent = NET.theme; edStart(prof.pal, NET.big ? 64 : 32); musicStart(); $('dDone').textContent = 'DONE'; $('dDone').disabled = false; lastTickSec = -1; NET.lastDr = ''; NET.lastDrT = 0; }
     const rdy = Array.isArray(pr.rdy) ? pr.rdy : [];
-    $('dStatus').innerHTML = roomHumans().map(p => `<span class="who${rdy.includes('p:' + p.peer) || (p.presence.rdy === NET.mid) ? ' done' : ''}">${esc(p.sameTab ? 'You' : cleanName(p.presence.nm))}</span>`).join('') + NET.bots.map(b => `<span class="who done">${esc(cleanName(b[0]))} ✓</span>`).join('');
+    $('dStatus').innerHTML = roomHumans().filter(p => !Array.isArray(pr.pk) || pr.pk.includes('p:' + p.peer)).map(p => `<span class="who${rdy.includes('p:' + p.peer) || (p.presence.rdy === NET.mid) ? ' done' : ''}">${esc(p.sameTab ? 'You' : cleanName(p.presence.nm))}</span>`).join('') + NET.bots.map(b => `<span class="who done">${esc(cleanName(b[0]))} ✓</span>`).join('');
   }
   else if (pr.ph === 'collect'){ if (phaseChanged){ ED.enabled = false; musicStop(); SFX.end(); flushMyDrawing(true); showCollecting(); } }
   else if (pr.ph === 'vote'){
@@ -5132,7 +5137,7 @@ function xFromHost(S, peers){
   const me = peers.find(p => p.sameTab); if (!me || !S || typeof S !== 'object') return;
   XC.me = 'p:' + me.peer;
   if (S.mid !== XC.mid){
-    if (Array.isArray(S.pl) && !S.pl.includes(XC.me)){ if (NET.mm){ mmBounce(); return; } if (XC.busy !== S.mid){ XC.busy = S.mid; toast('A match is going on in this room. You can join the next one.'); } return; }
+    if (Array.isArray(S.pl) && !S.pl.includes(XC.me)){ if (NET.mm){ mmBounce(); return; } if (XC.busy !== S.mid){ XC.busy = S.mid; toast('This room is in the middle of a match. You’ll join the next one.'); if (appMode === 'room') renderRoom(); } return; }
     appMode = 'xclient'; if (MM.on) stopQueue(true);
     NET.named.presence({xo:null, xf:null, xr:0, xg:null, xc:null, xd:null, xv:null, xp:null}).catch(() => {});
   }
