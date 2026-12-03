@@ -349,6 +349,14 @@ h2{font-family:var(--display);font-weight:400;font-size:20px;margin:0;line-heigh
 .ranks small{display:block;font:400 9px var(--body);color:var(--s)}
 .critic{background:var(--n);border:4px solid var(--a);padding:12px;display:grid;gap:6px}
 .critic b{font:400 12px var(--display);color:var(--a)}
+.brk{display:grid;gap:5px;border-top:2px solid var(--e);padding-top:8px;margin-top:2px}
+.brk b{font:400 10px var(--display);color:var(--a)}
+#vJudge.rated .frame{width:min(100%, 420px, calc(100dvh - var(--adh,0px) - 520px)) !important;min-width:190px !important}
+.brk .bk{display:grid;grid-template-columns:minmax(0,9.5em) 1fr 3.2em;gap:8px;align-items:center;font:400 10px var(--display)}
+.brk .bk i{display:block;height:12px;background:var(--e);position:relative}
+.brk .bk i u{position:absolute;inset:0 auto 0 0;background:var(--y)}
+.brk .bk em{font-style:normal;color:var(--y);text-align:right}
+.brk p{margin:0;font-size:15px;line-height:1.25;color:var(--s)}
 .unlock{display:flex;align-items:center;gap:12px;background:var(--P);padding:10px}
 .unlock small{font:400 8px var(--display)}
 .unlock b{display:block;font:400 13px var(--display);margin:6px 0 2px}
@@ -641,11 +649,12 @@ body{margin:0}
   <div class="resbox" style="max-width:560px;justify-self:center;align-content:start">
     <header class="topbar"><div><div class="lbl" id="jLbl">Practice</div><h2 id="jTitle">THEME: PIZZA</h2></div></header>
     <div class="frame" style="justify-self:center;width:min(100%, 420px, calc(100dvh - var(--adh,0px) - 380px));min-width:220px"><canvas id="jc" class="px" width="512" height="512" aria-label="Your drawing"></canvas></div>
-    <div class="critic" id="jBox"><b id="jHead">TIME'S UP!</b><span id="jScore" style="font:400 28px var(--display);color:var(--y)"></span><span id="jText" style="white-space:pre-line">Ready for the AI judge?</span></div>
+    <div class="critic" id="jBox"><b id="jHead">TIME'S UP!</b><span id="jScore" style="font:400 28px var(--display);color:var(--y)"></span><span id="jText" style="white-space:pre-line">Ready for the AI judge?</span><div class="brk" id="jBreak" hidden></div></div>
     <div class="opt" id="jXp" hidden><div class="lvl">LV <span id="jLvl">1</span><div class="xpbar"><i id="jXpBar"></i></div><span id="jGain" style="color:var(--l)"></span></div><div id="jUnlock"></div></div>
     <div class="row end">
       <button class="btn ghost" id="jMenu">MENU</button>
       <button class="btn ghost" id="jSave" hidden>SAVE TO GALLERY</button>
+      <button class="btn ghost tlb" id="jTl" hidden>TIMELAPSE ↓</button>
       <button class="btn ghost" id="jAgain" hidden>NEW THEME</button>
       <button class="btn pink" id="jShare" hidden>SHARE</button>
       <button class="btn" id="jRate">RATE MY ART</button>
@@ -670,6 +679,7 @@ body{margin:0}
     <div class="row end" id="rBtns" hidden>
       <button class="btn ghost" id="rCritic" hidden>AI CRITIC</button>
       <button class="btn ghost" id="rSave" hidden>SAVE TO GALLERY</button>
+      <button class="btn ghost tlb" id="rTl" hidden>TIMELAPSE ↓</button>
       <button class="btn ghost" id="rMenu">MENU</button>
       <button class="btn pink" id="rFind" hidden>NEW MATCH</button>
       <button class="btn" id="rAgain">PLAY AGAIN</button>
@@ -682,7 +692,7 @@ body{margin:0}
     <header class="topbar"><div><div class="lbl" id="xrLbl">Results</div><h2 id="xrTitle">RESULTS</h2></div></header>
     <div id="xrBody"></div>
     <div class="opt" id="xrXp"><div class="lvl">LV <span id="xrLvl">1</span><div class="xpbar"><i id="xrXpBar"></i></div><span id="xrGain" style="color:var(--l)"></span></div></div>
-    <div class="row end" id="xrBtns"><button class="btn ghost" id="xrMenu">MENU</button><button class="btn ghost" id="xrSave" hidden>SAVE TO GALLERY</button><button class="btn ghost" id="xrRoom" hidden>BACK TO ROOM</button><button class="btn pink" id="xrFind" hidden>NEW MATCH</button><button class="btn" id="xrAgain" hidden>PLAY AGAIN</button></div>
+    <div class="row end" id="xrBtns"><button class="btn ghost" id="xrMenu">MENU</button><button class="btn ghost" id="xrSave" hidden>SAVE TO GALLERY</button><button class="btn ghost tlb" id="xrTl" hidden>TIMELAPSE ↓</button><button class="btn ghost" id="xrRoom" hidden>BACK TO ROOM</button><button class="btn pink" id="xrFind" hidden>NEW MATCH</button><button class="btn" id="xrAgain" hidden>PLAY AGAIN</button></div>
     <div class="note" id="xrWait" hidden>The host picks what happens next.</div>
   </div>
 </section>
@@ -2575,7 +2585,7 @@ function buildPalette(){
 function buildPaletteSel(){ $('palette').querySelectorAll('[data-c]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.c === ED.color)); }
 function pushUndo(){ ED.undo.push(ED.grid.slice()); if (ED.undo.length > 60) ED.undo.shift(); ED.redo = []; }
 function edChanged(){ ED.dirty = true; edRender(); }
-function edRender(){ drawGrid(edCv, ED.grid, ED.pal, {gridLines:ED.gridOn, mirror:ED.mirror, hover:ED.hover, segs:ED.segView, segFlash:ED.segFlash && performance.now() - ED.segFlash < 600}); }
+function edRender(){ drawGrid(edCv, ED.grid, ED.pal, {gridLines:ED.gridOn, mirror:ED.mirror, hover:ED.hover, segs:ED.segView, segFlash:ED.segFlash && performance.now() - ED.segFlash < 600}); tlRec(); }
 function cellOf(e){ const r = edCv.getBoundingClientRect(), N = ED.n; return [Math.floor((e.clientX - r.left) / r.width * N), Math.floor((e.clientY - r.top) / r.height * N)]; }
 function paintAt(x, y){
   // imposter hints: only your colour, one pixel at a time, and only so much ink per turn
@@ -2626,10 +2636,11 @@ addEventListener('keydown', e => {
   if (!$('vVote').hidden && /^[0-9]$/.test(e.key)){ const v = e.key === '0' ? 10 : +e.key; if (voteSlots.length) castVote(voteSlots[0], v); }
 });
 function edStart(palId, n, only){
+  tlClose();
   ED.n = n || 32; ED.own = null; ED.shared = false; ED.only = only || null; ED.ink = null; ED.seg = null; ED.segR = null; ED.segView = null;
   ED.pal = only ? 'pico' : prof.unl.includes(palId) ? palId : 'pico'; ED.grid = new Uint8Array(ED.n * ED.n).fill(PALS[ED.pal].paper);
   ED.color = only ? only[0] : 0; ED.tool = 'pen'; ED.size = 1; ED.mirror = false; ED.undo = []; ED.redo = []; ED.enabled = true; ED.dirty = true;
-  buildTools(); buildPalette(); edRender();
+  buildTools(); buildPalette(); edRender(); tlBegin();
 }
 
 // ---------- views ----------
@@ -2881,6 +2892,7 @@ function afterResults(list, mine, hotKeys){
   $('rFind').hidden = !mm; $('rFind').textContent = RES.ranked ? 'NEW RANKED MATCH' : 'NEW MATCH';
   showRankBox(RES.rank);
   $('rSave').hidden = !mine; $('rCritic').hidden = !(mine && SAMPLE);
+  tlEnd(mine ? mine.avg : null); tlShowBtn('rTl');
   lastMine = mine || null; lastThemeRes = $('rTitle').textContent.replace('THEME: ', '');
   // XP (device owner)
   const ref = mine || (hotKeys ? list.find(r => r.key === hotKeys[0]) : null);
@@ -2937,7 +2949,7 @@ function startLocal(setup){
   newGame(setup);
 }
 function xDrawReset(){ $('vDraw').className = 'view'; $('dDone').hidden = false; $('dTheme').parentNode.firstChild.textContent = 'DRAW: '; }
-function toMenu(){ closeSheet(); XG = null; XC.s = null; XC.mid = ''; xDrawReset(); if (MM.on) stopQueue(); else if (MM.lastQ && MM.lastQ !== 'null') setLobbyQ(null); resTimers.forEach(clearTimeout); clearTimeout(reelTimer); GS = null; appMode = 'menu'; ED.enabled = false; musicStop(); showView(null); show('scrMenu'); refreshMenu(); makeFloaters(); }
+function toMenu(){ tlEnd(); closeSheet(); XG = null; XC.s = null; XC.mid = ''; xDrawReset(); if (MM.on) stopQueue(); else if (MM.lastQ && MM.lastQ !== 'null') setLobbyQ(null); resTimers.forEach(clearTimeout); clearTimeout(reelTimer); GS = null; appMode = 'menu'; ED.enabled = false; musicStop(); showView(null); show('scrMenu'); refreshMenu(); makeFloaters(); }
 function quitGame(){ if (xOn()){ xQuit(); return; } if (appMode === 'host' || appMode === 'client'){ if (prof.rpend && performance.now() - (quitGame.arm || 0) > 2500){ quitGame.arm = performance.now(); toast('Leaving a ranked match counts as last place. Tap ✕ again to leave.'); return; } leaveRoom(); toMenu(); return; } if (GS && GS.phase !== 'res' && GS.phase !== 'judge'){ if (performance.now() - (quitGame.arm || 0) > 2500){ quitGame.arm = performance.now(); toast('Tap ✕ again to quit this game.'); return; } } toMenu(); }
 $('dQuit').onclick = quitGame; $('vQuit').onclick = quitGame;
 $('dDone').onclick = () => {
@@ -3011,7 +3023,8 @@ function showJudge(){
   $('jTitle').textContent = 'THEME: ' + GS.theme;
   $('jHead').textContent = "TIME'S UP!"; $('jScore').textContent = ''; $('jText').textContent = SAMPLE ? 'Ready? The AI judge will score your drawing out of 10.' : 'Ready? The bot judge will score your drawing out of 10.';
   $('jRate').hidden = false; $('jRate').disabled = false; $('jRate').textContent = 'RATE MY ART';
-  $('jAgain').hidden = true; $('jSave').hidden = true; $('jXp').hidden = true; $('jShare').hidden = true;
+  $('jAgain').hidden = true; $('jSave').hidden = true; $('jXp').hidden = true; $('jShare').hidden = true; $('jBreak').hidden = true; $('vJudge').classList.remove('rated');
+  tlEnd(); $('jTl').hidden = true;
   $('jLbl').textContent = GS.daily ? 'Daily Challenge' : 'Practice';
   if (GS.daily){ $('jTitle').textContent = `DAILY #${dayNum()}: ${GS.theme}`; $('jText').textContent = 'One try. The bot judges score it out of 10.'; $('jRate').textContent = 'SEE MY SCORE'; }
 }
@@ -3052,6 +3065,7 @@ $('jRate').onclick = async () => {
   $('jXp').hidden = false; $('jLvl').textContent = after.l; $('jGain').textContent = `+${gain} XP${isBest ? ' · NEW BEST!' : ''}`; $('jXpBar').style.width = (after.cur / after.need * 100) + '%';
   $('jUnlock').innerHTML = ''; unl.forEach(p => { const d = document.createElement('div'); d.className = 'unlock'; d.innerHTML = `<div class="sw">${PALS[p].c.map(c => `<i style="background:${c}"></i>`).join('')}</div><div><small>NEW PALETTE UNLOCKED</small><b>${PALS[p].n}</b><span>Pick it in the menu or while drawing.</span></div>`; $('jUnlock').appendChild(d); setTimeout(() => SFX.unlock(), 600); });
   $('jRate').hidden = true; $('jAgain').hidden = false; $('jSave').hidden = false;
+  showBreakdown(pracArt.grid, pracArt.theme, ai); tlScore(score); tlShowBtn('jTl');
 };
 $('jAgain').onclick = () => { auInit(); startPractice(); };
 $('jMenu').onclick = () => toMenu();
@@ -3095,6 +3109,7 @@ function dailyRate(){
   $('jXp').hidden = false; $('jLvl').textContent = after.l; $('jGain').textContent = `+${gain} XP`; $('jXpBar').style.width = (after.cur / after.need * 100) + '%'; $('jUnlock').innerHTML = '';
   if (after.l > before.l) setTimeout(() => SFX.unlock(), 500);
   $('jRate').hidden = true; $('jAgain').hidden = true; $('jSave').hidden = false; $('jShare').hidden = false;
+  tlScore(s); tlShowBtn('jTl');
 }
 function shareDaily(){
   const d = dailyDone(); if (!d || !d.s){ toast('Play today’s challenge first.'); return; }
@@ -3222,6 +3237,116 @@ function saveArt(a){
   toast(folioAdd(a) ? 'Saved to your Hall of Artworks! Download it from there.' : 'Already in your Hall of Artworks.');
 }
 async function downloadBlob(blob, filename){ return saveBlob(blob, filename); }
+
+// ---------- practice: how the score was made ----------
+// the bot judges' score is the drawing skill, but only as high as the judges can tell what it is. Both parts are shown on
+// the same strict 1-10 scale as the score, so the score is about the lower of the two.
+function showBreakdown(grid, theme, ai){
+  const r = judgeRaw(grid, theme), box = $('jBreak');
+  const rec = judgeCurve(r.f.filled < 8 ? 1 : JP.c0 + (10 - JP.c0) * (r.M || 0)), skill = judgeCurve(r.Q || 1);
+  const row = (lbl, v) => `<div class="bk"><span>${lbl}</span><i><u style="width:${clamp((v - 1) / 9, 0, 1) * 100}%"></u></i><em>${v.toFixed(1)}</em></div>`;
+  const nice = theme.charAt(0) + theme.slice(1).toLowerCase(), low = rec < skill - .4 ? 'rec' : skill < rec - .4 ? 'skill' : '';
+  const why = r.f.filled < 30 ? 'Tiny drawings score 2 at most. Draw something bigger!'
+    : low === 'rec' ? `It’s well drawn, but the judges aren’t sure it’s ${/^[AEIOU]/.test(theme) ? 'an' : 'a'} ${nice}, so that’s holding the score back. Make the main shape and colours more obvious.`
+    : low === 'skill' ? `The judges can tell it’s ${/^[AEIOU]/.test(theme) ? 'an' : 'a'} ${nice}, so drawing skill is what’s holding the score back.`
+    : 'Both parts are about even. Improve either one to score higher.';
+  box.innerHTML = `<b>${ai ? 'BOT JUDGES’ BREAKDOWN' : 'SCORE BREAKDOWN'}</b>` + row('RECOGNIZABLE', rec) + row('DRAWING SKILL', skill) +
+    `<p>Your score is about the lower of the two. ${why}</p>`;
+  box.hidden = false; $('vJudge').classList.add('rated');
+  requestAnimationFrame(() => $('jTl').parentNode.scrollIntoView({block:'nearest', behavior:'smooth'}));
+}
+
+// ---------- timelapse: every drawing is recorded as it's made, so you can download a sped-up video of it ----------
+var TL = {games:[], cur:null, ended:false, last:0, timer:0, blob:null, file:'', busy:false};
+function tlBegin(){
+  if (TL.ended){ TL.games = []; TL.ended = false; TL.blob = null; }
+  TL.cur = {n:ED.n, pal:ED.pal, frames:[ED.grid.slice()], theme:'', score:null}; TL.games.push(TL.cur); TL.blob = null;
+  if (TL.games.length > 12) TL.games.shift();
+}
+function tlRec(){
+  const c = TL && TL.cur; if (!c || !ED.grid || ED.grid.length !== c.n * c.n) return;
+  const th = $('dTheme').textContent; if (th && th !== '???') c.theme = th;
+  const fr = c.frames, last = fr[fr.length - 1], g = ED.grid;
+  let same = !!last; if (last) for (let i = 0; i < g.length; i++) if (g[i] !== last[i]){ same = false; break; }
+  if (same) return;
+  const now = performance.now();
+  if (now - TL.last < 110){ clearTimeout(TL.timer); TL.timer = setTimeout(tlRec, 120); return; }   // catch the last stroke too
+  TL.last = now; fr.push(g.slice());
+  if (fr.length > 1400) c.frames = fr.filter((f, i) => i % 2 === 0 || i === fr.length - 1);
+}
+function tlClose(){ clearTimeout(TL.timer); if (TL.cur) tlRec(); TL.cur = null; }
+function tlEnd(score){ if (TL.cur) tlClose(); TL.ended = true; TL.blob = null; if (score != null) tlScore(score); }
+function tlScore(v){ const g = TL.games[TL.games.length - 1]; if (g && isFinite(+v)) g.score = +v; TL.blob = null; }
+const tlDrawn = () => TL.games.filter(g => g.frames.length > 1);
+const tlCan = () => !!(window.MediaRecorder && HTMLCanvasElement.prototype.captureStream);
+function tlShowBtn(id){ const b = $(id); b.hidden = !tlCan() || !tlDrawn().length; b.disabled = false; b.textContent = 'TIMELAPSE ↓'; }
+const tlMime = () => ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(m => { try { return MediaRecorder.isTypeSupported(m); } catch(e){ return false; } });
+// a tall 720×1280 video (fits TikTok, Reels and Shorts): the drawing fills in pixel by pixel, then holds with its score
+async function tlMake(onPct){
+  const games = tlDrawn(), mime = tlMime(); if (!games.length || !mime) throw new Error('nothing');
+  const W = 720, H = 1280, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+  const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const K = css('--k') || '#1a1c2c', Y = css('--y') || '#ffcd75', S2 = css('--s') || '#94b0c2', E2 = css('--e') || '#333c57', WH = css('--w') || '#f4f4f4';
+  const disp = '"Press Start 2P", "Courier New", monospace';
+  try { await document.fonts.load('40px "Press Start 2P"'); } catch(e){}
+  const per = clamp(26 / games.length, 3, 8), HOLD = 1.6;
+  const segs = games.map(g => ({g, d:clamp(g.frames.length * .05, 2.5, per)})); let tot = .4; segs.forEach(s => { s.t0 = tot; tot += s.d + HOLD; });
+  const tmp = document.createElement('canvas'), tx = tmp.getContext('2d');
+  const fit = (txt, size, max) => { x.font = `${size}px ${disp}`; while (size > 14 && x.measureText(txt).width > max){ size -= 2; x.font = `${size}px ${disp}`; } return size; };
+  const paint = t => {
+    let k = segs.findIndex(s => t < s.t0 + s.d + HOLD); if (k < 0) k = segs.length - 1;
+    const sg = segs[k], g = sg.g, u = clamp((t - sg.t0) / sg.d, 0, 1), fi = Math.round(u * (g.frames.length - 1)), fr = g.frames[fi], n = g.n, pal = PALS[g.pal] ? PALS[g.pal].c : PALS.pico.c;
+    x.fillStyle = K; x.fillRect(0, 0, W, H);
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillStyle = Y; fit('PIXEL BATTLE', 46, W - 60); x.fillText('PIXEL BATTLE', W / 2, 110);
+    x.fillStyle = S2; x.font = `18px ${disp}`; x.fillText(segs.length > 1 ? `DRAWING ${k + 1} OF ${segs.length}` : 'THE THEME WAS', W / 2, 196);
+    x.fillStyle = WH; const th = g.theme || 'FREE DRAW'; fit(th, 44, W - 60); x.fillText(th, W / 2, 252);
+    // the drawing, pixel-sharp
+    tmp.width = n; tmp.height = n; const im = tx.createImageData(n, n);
+    for (let i = 0; i < fr.length; i++){ const h = pal[fr[i]] || '#000000', v = parseInt(h.slice(1), 16); im.data[i * 4] = v >> 16; im.data[i * 4 + 1] = (v >> 8) & 255; im.data[i * 4 + 2] = v & 255; im.data[i * 4 + 3] = 255; }
+    tx.putImageData(im, 0, 0);
+    const B = 640, bx = (W - B) / 2, by = 320;
+    x.fillStyle = E2; x.fillRect(bx - 10, by - 10, B + 20, B + 20); x.imageSmoothingEnabled = false; x.drawImage(tmp, bx, by, B, B);
+    // progress bar while drawing, the score once it's done
+    if (t < sg.t0 + sg.d){ x.fillStyle = E2; x.fillRect(bx, by + B + 34, B, 14); x.fillStyle = Y; x.fillRect(bx, by + B + 34, B * u, 14); x.fillStyle = S2; x.font = `16px ${disp}`; x.fillText('TIMELAPSE', W / 2, by + B + 84); }
+    else if (g.score != null){ x.fillStyle = Y; x.font = `22px ${disp}`; x.fillText('SCORE', W / 2, by + B + 60); x.font = `56px ${disp}`; x.fillText(`${(Math.round(g.score * 10) / 10).toFixed(1)}/10`, W / 2, by + B + 130); }
+    else { x.fillStyle = Y; x.font = `30px ${disp}`; x.fillText('DONE!', W / 2, by + B + 90); }
+    x.fillStyle = S2; x.font = `22px ${disp}`; x.fillText('pixelbattlegame.com', W / 2, H - 70);
+  };
+  paint(0);
+  const stream = cv.captureStream(30), rec = new MediaRecorder(stream, {mimeType:mime, videoBitsPerSecond:5e6}), parts = [];
+  rec.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
+  const stopped = new Promise(r => rec.onstop = r);
+  rec.start(500);
+  const t0 = performance.now();
+  await new Promise(done => { const step = () => { const t = (performance.now() - t0) / 1000; paint(Math.min(t, tot)); onPct && onPct(Math.min(1, t / tot)); if (t >= tot) done(); else setTimeout(step, 1000 / 30); }; step(); });
+  await new Promise(r => setTimeout(r, 250)); rec.stop(); await stopped; stream.getTracks().forEach(t => t.stop());
+  const type = mime.split(';')[0], ext = type === 'video/mp4' ? 'mp4' : 'webm';
+  const name = games.length === 1 ? games[0].theme || 'drawing' : 'match';
+  return {blob:new Blob(parts, {type}), file:`pixel-battle-timelapse-${String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-')}.${ext}`};
+}
+async function tlSave(){
+  const f = new File([TL.blob], TL.file, {type:TL.blob.type});
+  // phones: the share sheet has "Save Video", which puts it straight into the camera roll
+  if (!DL && matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({files:[f]})){
+    try { await navigator.share({files:[f]}); return true; } catch(e){ if (e && e.name === 'AbortError') return false; }
+  }
+  try { await downloadBlob(TL.blob, TL.file); toast('Timelapse downloaded!'); return true; }
+  catch(e){ if (e && e.code === 'declined') return false; toast('Downloading is not available here.'); return false; }
+}
+for (const id of ['rTl', 'xrTl', 'jTl']) $(id).onclick = async () => {
+  const b = $(id); if (TL.busy) return;
+  if (TL.blob){ await tlSave(); return; }
+  TL.busy = true; b.disabled = true; b.textContent = 'MAKING VIDEO… 0%';
+  try {
+    const out = await tlMake(p => { b.textContent = `MAKING VIDEO… ${Math.round(p * 100)}%`; });
+    TL.blob = out.blob; TL.file = out.file; b.disabled = false;
+    // a phone needs one more tap to open the share sheet; on a computer it downloads straight away
+    if (matchMedia('(pointer:coarse)').matches && !DL && navigator.canShare){ b.textContent = 'SAVE VIDEO ↓'; toast('Your timelapse is ready. Tap SAVE VIDEO.'); }
+    else { b.textContent = 'TIMELAPSE ↓'; await tlSave(); }
+  } catch(e){ b.disabled = false; b.textContent = 'TIMELAPSE ↓'; toast('Could not make the video on this device.'); }
+  TL.busy = false;
+};
 function renderHallCount(){ const n = folio().length; $('hallCount').textContent = n ? `${n} drawing${n === 1 ? '' : 's'} on display.` : 'Every drawing you save.'; }
 const PLACE = n => n === 1 ? '1st place' : n === 2 ? '2nd place' : n === 3 ? '3rd place' : n ? n + 'th place' : '';
 let hallIdx = 0, hallDelArm = 0, hallPos = 0, hallAnim = 0, hallTarget = 0;
@@ -5113,6 +5238,11 @@ function xShowRes(S){
   lastDuo = null; $('xrXp').hidden = false; $('xrBtns').hidden = false;
   if (S.k === 'duo') duoResults(S); else if (ARENA[S.k]) arenaResults(S); else chaResults(S);
   $('xrSave').hidden = !lastDuo;
+  tlEnd();
+  // put each round's score on its drawing in the timelapse
+  (XC.arts || []).forEach(a => { const g = TL.games.find(g => g.theme === a.th && g.score == null); if (g && a.s != null) g.score = +a.s; });
+  if (lastDuo && lastDuo.score != null && tlDrawn().length === 1 && tlDrawn()[0].score == null) tlDrawn()[0].score = +lastDuo.score;
+  tlShowBtn('xrTl');
   const local = appMode === 'xlocal', host = appMode === 'xhost' && !NET.mm;
   $('xrAgain').hidden = !(local || host); $('xrRoom').hidden = !host; $('xrFind').hidden = !NET.mm; $('xrWait').hidden = !(appMode === 'xclient' && !NET.mm);
 }
