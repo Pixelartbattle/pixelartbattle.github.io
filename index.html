@@ -349,14 +349,16 @@ h2{font-family:var(--display);font-weight:400;font-size:20px;margin:0;line-heigh
 .ranks small{display:block;font:400 9px var(--body);color:var(--s)}
 .critic{background:var(--n);border:4px solid var(--a);padding:12px;display:grid;gap:6px}
 .critic b{font:400 12px var(--display);color:var(--a)}
-.brk{display:grid;gap:5px;border-top:2px solid var(--e);padding-top:8px;margin-top:2px}
-.brk b{font:400 10px var(--display);color:var(--a)}
+.brk{display:grid;grid-template-columns:max-content minmax(48px,1fr) 3.2em;gap:12px 14px;align-items:center;border-top:2px solid var(--e);padding-top:12px;margin-top:6px}
+.brk b{grid-column:1/-1;font:400 10px/1.4 var(--display);color:var(--a)}
 #vJudge.rated .frame{width:min(100%, 420px, calc(100dvh - var(--adh,0px) - 520px)) !important;min-width:190px !important}
-.brk .bk{display:grid;grid-template-columns:minmax(0,9.5em) 1fr 3.2em;gap:8px;align-items:center;font:400 10px var(--display)}
+.brk .bk{display:contents}
+.brk .bk span{font:400 10px/1.4 var(--display);white-space:nowrap}
 .brk .bk i{display:block;height:12px;background:var(--e);position:relative}
 .brk .bk i u{position:absolute;inset:0 auto 0 0;background:var(--y)}
-.brk .bk em{font-style:normal;color:var(--y);text-align:right}
-.brk p{margin:0;font-size:15px;line-height:1.25;color:var(--s)}
+.brk .bk em{font:400 10px/1.4 var(--display);font-style:normal;color:var(--y);text-align:right}
+.brk p{grid-column:1/-1;margin:2px 0 0;font-size:16px;line-height:1.5;color:var(--s)}
+@media (max-width:420px){ .brk{gap:10px 10px} .brk .bk span,.brk .bk em{font-size:9px} }
 .unlock{display:flex;align-items:center;gap:12px;background:var(--P);padding:10px}
 .unlock small{font:400 8px var(--display)}
 .unlock b{display:block;font:400 13px var(--display);margin:6px 0 2px}
@@ -2483,7 +2485,7 @@ function botVerdict(grid, theme, score){
   else {
     if (Q < 3) tips.push('Slow down and draw one clear shape first, then colour it in.');
     if (f.filled < 140) tips.push('Make it bigger so it fills more of the canvas.');
-    if ((M || 0) < .6) tips.push(`Focus on what makes ${an} ${nice(theme)} recognisable: its main shape and the colours people expect.`);
+    if ((M || 0) < .6) tips.push(`Make the ${nice(theme).toLowerCase()} the star of the picture: big, near the middle and fully on the canvas, in the colours people expect.`);
     if (f.colors < 4) tips.push('Use a few more colours.');
     if (f.outline < 20) tips.push('Add a dark outline so the shapes stand out.');
     if (Q < 7) tips.push('Clean up the edges so the shapes look neat.');
@@ -3247,10 +3249,10 @@ function showBreakdown(grid, theme, ai){
   const row = (lbl, v) => `<div class="bk"><span>${lbl}</span><i><u style="width:${clamp((v - 1) / 9, 0, 1) * 100}%"></u></i><em>${v.toFixed(1)}</em></div>`;
   const nice = theme.charAt(0) + theme.slice(1).toLowerCase(), low = rec < skill - .4 ? 'rec' : skill < rec - .4 ? 'skill' : '';
   const why = r.f.filled < 30 ? 'Tiny drawings score 2 at most. Draw something bigger!'
-    : low === 'rec' ? `It’s well drawn, but the judges aren’t sure it’s ${/^[AEIOU]/.test(theme) ? 'an' : 'a'} ${nice}, so that’s holding the score back. Make the main shape and colours more obvious.`
-    : low === 'skill' ? `The judges can tell it’s ${/^[AEIOU]/.test(theme) ? 'an' : 'a'} ${nice}, so drawing skill is what’s holding the score back.`
+    : low === 'rec' ? `The bot judges weren’t fully confident about the theme, and that capped your score.` + ((r.M || 0) < .6 ? '' : ` They pick it up best when the ${nice.toLowerCase()} is big, near the middle and fully on the canvas.`)
+    : low === 'skill' ? `The bot judges matched it to the theme, so drawing skill is what’s holding the score back.`
     : 'Both parts are about even. Improve either one to score higher.';
-  box.innerHTML = `<b>${ai ? 'BOT JUDGES’ BREAKDOWN' : 'SCORE BREAKDOWN'}</b>` + row('RECOGNIZABLE', rec) + row('DRAWING SKILL', skill) +
+  box.innerHTML = `<b>${ai ? 'BOT JUDGES’ BREAKDOWN' : 'SCORE BREAKDOWN'}</b>` + row('THEME MATCH', rec) + row('DRAWING SKILL', skill) +
     `<p>Your score is about the lower of the two. ${why}</p>`;
   box.hidden = false; $('vJudge').classList.add('rated');
   requestAnimationFrame(() => $('jTl').parentNode.scrollIntoView({block:'nearest', behavior:'smooth'}));
