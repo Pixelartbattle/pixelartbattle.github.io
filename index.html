@@ -195,7 +195,25 @@ button.acard[disabled]{opacity:.5;cursor:default}
 .mystrip .acard{flex:0 0 104px}
 #reelCv{width:min(70vw,300px,42vh);height:auto;aspect-ratio:1;border:12px solid transparent;background:linear-gradient(var(--w),var(--w)) padding-box,var(--birch) border-box;box-shadow:0 0 0 2px #8a6a3a}
 @media (max-width:540px){ .agrid{grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px} .acard{padding:5px} .acard .cv canvas{border-width:6px} }
-.view.imp .tools{display:none}
+/* imposter has no tools: keep their column (just invisible) so the board stays in the middle and the colour stays on the right.
+   With display:none the board slid into the narrow first column and shrank to its 150px minimum. */
+.view.imp .tools{visibility:hidden}
+@media (max-aspect-ratio: 6/5){ .view.imp .tools{display:none} }
+/* spectating: everyone's canvas live in a grid, tap one for a close-up */
+#vSpec{grid-template-rows:auto auto minmax(0,1fr);gap:10px;align-content:start}
+.specnote{margin:0;text-align:center;color:var(--s);font-size:16px}
+.specnote b{color:var(--y);font:400 11px var(--display)}
+.specgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(120px,19vw,220px),1fr));gap:10px;align-content:start;width:100%;max-width:1200px;justify-self:center}
+.speccard{cursor:zoom-in}
+.speccard:hover{background:#3d4766}
+.speccard .cv canvas{max-width:none}
+.speccard.done{border-color:var(--l)}
+.speccard .st{font:400 8px var(--display);color:var(--s)}
+.speccard.done .st{color:var(--l)}
+.specbig{display:grid;justify-items:center;align-content:start;gap:10px}
+.specbig .frame{width:min(100%, calc(100dvh - var(--adh,0px) - 230px), 640px);min-width:200px;cursor:zoom-out}
+.specbig .by{font:400 13px var(--display);color:var(--w)}
+@media (max-width:540px){ .specgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px} }
 .imppl i,.pdot{display:inline-block;width:10px;height:10px;margin-right:5px;vertical-align:-1px;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
 .who.imppl.now{outline:2px solid var(--y);outline-offset:1px}
 .who.imppl.past{opacity:.5}
@@ -594,6 +612,7 @@ body{margin:0}
       <div class="row between"><div class="stepper" id="rbStep"><span>BOTS</span><button id="rbMinus" aria-label="Fewer bots">–</button><output id="rbN">0</output><button id="rbPlus" aria-label="More bots">+</button></div><button class="btn" id="roomGo">START</button></div>
     </div>
     <div id="guestWait" class="note" hidden>Waiting for the host to start…</div>
+    <button class="btn" id="roomWatch" hidden>WATCH THE MATCH</button>
   </div>
 </section>
 
@@ -632,6 +651,20 @@ body{margin:0}
     <form class="chaform" id="chaForm" autocomplete="off"><input type="text" id="chaIn" maxlength="24" placeholder="Type your guess" autocomplete="off" spellcheck="false" enterkeyhint="send"><button class="btn" id="chaGo">GUESS</button></form>
   </div>
   <footer class="dstatus" id="dStatus"></footer>
+</section>
+
+<section class="view" id="vSpec" hidden>
+  <header class="topbar">
+    <div class="row"><button class="ib" id="sQuit" aria-label="Close">✕</button><div class="themechip"><span id="sLbl">WATCHING</span> <b id="sTheme"></b></div></div>
+    <div class="row"><button class="btn ghost" id="sBack" hidden>◀ MY DRAWING</button><div class="timer" id="sTimer">0:00</div></div>
+  </header>
+  <p class="specnote" id="sNote"></p>
+  <div class="specgrid" id="sGrid" role="list" aria-label="Everyone's canvases"></div>
+  <div class="specbig" id="sBig" hidden>
+    <div class="frame" id="sFrame" title="Back to everyone"><canvas id="sCv" class="px" width="512" height="512" aria-label="Close-up of a canvas"></canvas></div>
+    <div class="by" id="sBy"></div>
+    <button class="btn ghost" id="sAll">◀ ALL CANVASES</button>
+  </div>
 </section>
 
 <section class="view" id="vVote" hidden>
@@ -2648,10 +2681,12 @@ function edStart(palId, n, only){
 }
 
 // ---------- views ----------
-const VIEWS = ['vTheme', 'vHand', 'vDraw', 'vVote', 'vRes', 'vJudge', 'vXRes'];
+// spectating state (see specOpen); any other screen turns it off
+const SPEC = {on:false, src:null, focus:'', cards:new Map(), keys:'', t:0, back:false, busy:false, art:new Map(), ord:new WeakMap()};
+const VIEWS = ['vTheme', 'vHand', 'vDraw', 'vVote', 'vRes', 'vJudge', 'vXRes', 'vSpec'];
 const SCREENS = ['scrMenu', 'scrModes', 'scrHall', 'scrRanks', 'scrPrac', 'scrQueue', 'scrOnline', 'scrRoom'];
-function showView(id){ for (const v of VIEWS) $(v).hidden = v !== id; if (id) for (const s of SCREENS) $(s).hidden = true; if (id === 'vTheme'){ $('reelLbl').textContent = 'THE THEME IS'; $('reel').hidden = false; $('reelCv').hidden = true; $('reelPal').hidden = true; } }
-function show(id){ for (const s of SCREENS) $(s).hidden = s !== id; if (id) for (const v of VIEWS) $(v).hidden = true; }
+function showView(id){ if (id !== 'vSpec') SPEC.on = false; for (const v of VIEWS) $(v).hidden = v !== id; if (id) for (const s of SCREENS) $(s).hidden = true; if (id === 'vTheme'){ $('reelLbl').textContent = 'THE THEME IS'; $('reel').hidden = false; $('reelCv').hidden = true; $('reelPal').hidden = true; } }
+function show(id){ SPEC.on = false; for (const s of SCREENS) $(s).hidden = s !== id; if (id) for (const v of VIEWS) $(v).hidden = true; }
 function toast(msg){ const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => t.hidden = true, 2600); }
 const fmt = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 let reelTimer = 0;
@@ -2958,6 +2993,8 @@ function quitGame(){ if (xOn()){ xQuit(); return; } if (appMode === 'host' || ap
 $('dQuit').onclick = quitGame; $('vQuit').onclick = quitGame;
 $('dDone').onclick = () => {
   auInit();
+  // after DONE, going back to my drawing turns the button into WATCH: it reopens everyone's canvases
+  if ($('dDone').textContent === 'WATCH' && SPEC.src){ SFX.click(); specOpen(SPEC.src, {back:true}); return; }
   if (xOn()){
     if (XC.s && XC.s.k === 'imp'){
       const S = XC.s; if (S.ph !== 'turn' || !ED.ink) return;
@@ -2970,6 +3007,7 @@ $('dDone').onclick = () => {
       XC.rdy = true; $('dDone').textContent = 'WAITING…'; $('dDone').disabled = true;
       if (XG) XG.rdy.add(XC.me); else if (NET.named){ XC.lastXd = encGrid(ED.grid); NET.named.presence({xr:XC.mid + ':' + S.r, xd:{m:S.mid, r:S.r, e:XC.lastXd}}).catch(() => {}); }
       if (XG) xPublish(true);
+      specAfterDone(arenaSpecSrc);
       return;
     }
     if (!XC.s || XC.s.k !== 'duo' || XC.s.ph !== 'draw' || XC.rdy) return;
@@ -2977,9 +3015,9 @@ $('dDone').onclick = () => {
     if (XG) XG.rdy.add(XC.me); else if (NET.named) NET.named.presence({xr:XC.mid}).catch(() => {});
     return;
   }
-  if (appMode === 'client'){ NET.ready = true; flushMyDrawing(true); $('dDone').textContent = 'WAITING…'; $('dDone').disabled = true; return; }
+  if (appMode === 'client'){ NET.ready = true; flushMyDrawing(true); $('dDone').textContent = 'WAITING…'; $('dDone').disabled = true; specAfterDone(classicSpecSrc); return; }
   if (!GS || GS.phase !== 'draw') return;
-  if (GS.net){ GS.ready.add(GS.players.find(p => p.kind === 'local').key); $('dDone').textContent = 'WAITING…'; $('dDone').disabled = true; renderDrawStatus(); return; }
+  if (GS.net){ GS.ready.add(GS.players.find(p => p.kind === 'local').key); $('dDone').textContent = 'WAITING…'; $('dDone').disabled = true; renderDrawStatus(); flushMyDrawing(true); specAfterDone(classicSpecSrc); return; }
   if (!GS.practice && performance.now() - (ED.doneArm || 0) > 2500){ ED.doneArm = performance.now(); toast('Tap DONE again to finish early.'); return; }
   GS.end = performance.now();
 };
@@ -3807,6 +3845,7 @@ function renderRoom(){
   $('roomMode').textContent += (cfg.vis === 'open' ? ' · anyone can join' : ' · code only');
   $('hostCtl').hidden = !NET.host; $('guestWait').hidden = NET.host;
   $('guestWait').textContent = !NET.host && NET.last && NET.last.ph && NET.last.ph !== 'room' ? 'This room is in the middle of a match. You’ll join the next one when it ends.' : 'Waiting for the host to start…';
+  $('roomWatch').hidden = !busyWatchSrc();
   if (NET.host){
     const cap = Math.min(NET.cfg.max, roomCap(mode)), humans = Math.min(hum.length, cap); NET.cfg.bots = clamp(NET.cfg.bots, 0, cap - humans); $('rbN').textContent = NET.cfg.bots;
     $('roomVisSel').innerHTML = [['open', 'ANYONE (LISTED)'], ['code', 'CODE ONLY']].map(([k, l]) => `<button data-v="${k}" aria-pressed="${k === (NET.cfg.vis || 'code')}">${l}</button>`).join('');
@@ -3917,8 +3956,9 @@ function hostSync(force){
 function flushMyDrawing(force){
   if (!NET.named || !ED.grid) return;
   const d = ED.n === 64 ? encFit(ED.grid, appMode === 'host' ? 3000 : 3400) : encGrid(ED.grid), now = performance.now();
-  // while drawing, a backup copy goes out every 10s; the finished drawing is sent when time is up or DONE is tapped
-  if (!force && (d === NET.lastDr || now - NET.lastDrT < 10000)) return;
+  // while drawing, a copy goes out every few seconds (a backup, and so anyone watching sees it live); the finished drawing
+  // is sent when time is up or DONE is tapped
+  if (!force && (d === NET.lastDr || now - NET.lastDrT < (ED.n === 64 ? 6000 : 3000))) return;
   NET.lastDr = d; NET.lastDrT = now;
   const patch = {dr:{p:ED.pal, e:d, n:ED.n, m:appMode === 'host' ? GS.mid : NET.mid}};
   if (appMode === 'client') patch.rdy = NET.ready ? NET.mid : 0;
@@ -4074,7 +4114,7 @@ function onRoomPeers(ch){
   const pr = h.presence, now = performance.now();
   NET.last = pr; if (Array.isArray(pr.pk)) NET.pk = pr.pk.slice(0, 12).map(String); if (pr.cfg) NET.hcfg = pr.cfg;
   if (pr.ph === 'x' && pr.x){ xFromHost(pr.x, ch.peers); NET.phase = 'x'; return; }
-  if (pr.ph === 'room' || !pr.ph){ if (appMode === 'xclient'){ XC.s = null; xDrawReset(); NET.named.presence({xo:null, xf:null, xr:0, xg:null, xc:null}).catch(() => {}); } if (appMode === 'client' || appMode === 'xclient'){ appMode = 'room'; ED.enabled = false; musicStop(); show(NET.mm ? 'scrQueue' : 'scrRoom'); } renderRoom(); return; }
+  if (pr.ph === 'room' || !pr.ph){ if (SPEC.on && SPEC.busy){ show(NET.mm ? 'scrQueue' : 'scrRoom'); } XC.watchS = null; if (appMode === 'xclient'){ XC.s = null; xDrawReset(); NET.named.presence({xo:null, xf:null, xr:0, xg:null, xc:null}).catch(() => {}); } if (appMode === 'client' || appMode === 'xclient'){ appMode = 'room'; ED.enabled = false; musicStop(); show(NET.mm ? 'scrQueue' : 'scrRoom'); } renderRoom(); return; }
   if (pr.mid !== NET.mid){
     const meP = NET.named.peers().find(p => p.sameTab);
     if (Array.isArray(pr.pk) && meP && !pr.pk.includes('p:' + meP.peer)){
@@ -4082,7 +4122,7 @@ function onRoomPeers(ch){
       const max = (NET.hcfg && NET.hcfg.max) || 12;
       if (roomHumans().length > max){ toast(`That room is full (${max} players).`); leaveRoom(); toMenu(); return; }
       // joined while a match is going on: wait in the room and play the next one
-      if (NET.busyMid !== pr.mid){ NET.busyMid = pr.mid; toast('This room is in the middle of a match. You’ll join the next one.'); renderRoom(); }
+      if (NET.busyMid !== pr.mid){ NET.busyMid = pr.mid; toast('This room is in the middle of a match. Watch it while you wait!'); renderRoom(); if (!SPEC.on) busyWatch(true); }
       return;
     }
     NET.mid = pr.mid; NET.big = !!pr.big; NET.theme = String(pr.th || '').slice(0, 30); noteTheme(NET.theme); NET.bots = Array.isArray(pr.bs) ? pr.bs.slice(0, 12) : []; NET.ready = false; NET.myVotes = {}; NET.phase = ''; NET.vi = -1; NET.resShown = '';
@@ -5103,7 +5143,9 @@ function arenaShow(S){
   $('reelSub').textContent = 'Memorize it!';
 }
 function arenaSpectate(S){
-  ED.enabled = false; musicStop(); showView('vTheme'); $('reelLbl').textContent = "YOU'RE OUT"; $('reel').textContent = 'SPECTATING';
+  ED.enabled = false; musicStop();
+  if (specOpen(arenaSpecSrc)) return;
+  showView('vTheme'); $('reelLbl').textContent = "YOU'RE OUT"; $('reel').textContent = 'SPECTATING';
   $('reelSub').textContent = `${arenaAlive(S).length} artists are still drawing ${S.th}.`;
 }
 function arenaEnterDraw(S){
@@ -5271,7 +5313,14 @@ function xFromHost(S, peers){
   const me = peers.find(p => p.sameTab); if (!me || !S || typeof S !== 'object') return;
   XC.me = 'p:' + me.peer;
   if (S.mid !== XC.mid){
-    if (Array.isArray(S.pl) && !S.pl.includes(XC.me)){ if (NET.mm){ mmBounce(); return; } if (XC.busy !== S.mid){ XC.busy = S.mid; toast('This room is in the middle of a match. You’ll join the next one.'); if (appMode === 'room') renderRoom(); } return; }
+    if (Array.isArray(S.pl) && !S.pl.includes(XC.me)){
+      if (NET.mm){ mmBounce(); return; }
+      // not in this match: keep its newest snapshot so I can watch it
+      const now = performance.now(); if (S.mid !== (XC.watchS && XC.watchS.mid) || S.sq !== XC.watchSq || S.ph !== XC.watchS.ph){ XC.watchSq = S.sq; XC.watchEnd = now + (+S.rem || 0) * 1000; }
+      XC.watchS = S;
+      if (XC.busy !== S.mid){ XC.busy = S.mid; toast('This room is in the middle of a match. Watch it while you wait!'); if (appMode === 'room') renderRoom(); if (appMode === 'room' && !SPEC.on) busyWatch(true); }
+      return;
+    }
     appMode = 'xclient'; if (MM.on) stopQueue(true);
     NET.named.presence({xo:null, xf:null, xr:0, xg:null, xc:null, xd:null, xv:null, xp:null}).catch(() => {});
   }
@@ -5293,6 +5342,152 @@ $('xrRoom').onclick = () => {
 $('xrAgain').onclick = () => { auInit(); if (appMode === 'xlocal' || !NET.named) xLocal(XC.kind || lastX); else if (appMode === 'xhost') hostStart(); };
 $('xrFind').onclick = () => { auInit(); const k = XC.kind === 'duo' && MM_MODE[MM.kind] === 'duo' ? MM.kind : MM_KIND[XC.kind] || 'c'; if (NET.named) leaveRoom(); XG = null; showView(null); startQueue(k); };
 
+// ---------- spectating ----------
+// When you're knocked out, waiting for others after tapping DONE, or joined a room in the middle of a match, you can watch
+// everyone draw: all canvases live in a grid, tap one for a close-up, tap again (or ALL CANVASES) to go back to the grid.
+// A source function returns {lbl, theme, note, endAt, live, list:[{key, nm, grid, pal, done, me, bot}]} and is read again
+// every few hundred ms, so it always shows the newest drawings. Real players' drawings come from what they already send
+// while drawing; bots' pictures are revealed bit by bit, so they look like they're being drawn too.
+function specHash(g){ let h = g.length; for (let i = 0; i < g.length; i++) h = (Math.imul(h, 31) + g[i]) | 0; return h; }
+// a bot's finished picture, partly drawn: f = 0 is a blank page, 1 is the whole picture. Background first, then one colour
+// at a time, each colour spreading out from where it starts, like a person filling things in.
+function specReveal(g, pal, f, seed){
+  if (!g || f >= 1) return g;
+  const paper = (PALS[pal] || PALS.pico).paper, out = new Uint8Array(g.length).fill(paper);
+  let ord = SPEC.ord.get(g);
+  if (!ord){
+    const n = Math.round(Math.sqrt(g.length)), R = mulberry((seed >>> 0) || 7), bg = bgOf(g), by = new Map();
+    for (let i = 0; i < g.length; i++) if (g[i] !== paper){ if (!by.has(g[i])) by.set(g[i], []); by.get(g[i]).push(i); }
+    const cols = [...by.keys()].sort((a, b) => (a === bg ? -1 : b === bg ? 1 : 0) || R() - .5);
+    ord = [];
+    for (const c of cols){ const px = by.get(c), s = px[Math.floor(R() * px.length)], sx = s % n, sy = (s / n) | 0;
+      px.map(i => [i, Math.hypot(i % n - sx, ((i / n) | 0) - sy) + R() * 3]).sort((a, b) => a[1] - b[1]).forEach(([i]) => ord.push(i)); }
+    SPEC.ord.set(g, ord);
+  }
+  const k = Math.floor(clamp(f, 0, 1) * ord.length); for (let j = 0; j < k; j++) out[ord[j]] = g[ord[j]];
+  return out;
+}
+// how far along a bot is: they finish a bit before the time runs out
+const specBotF = (start, end, now) => end > start ? (now - start) / ((end - start) * .8) : 1;
+function specBotArt(id, make){ if (!SPEC.art.has(id)){ if (SPEC.art.size > 60) SPEC.art.clear(); SPEC.art.set(id, make()); } return SPEC.art.get(id); }
+
+function specOpen(src, o = {}){
+  const d = src && src(); if (!d) return false;
+  SPEC.src = src; SPEC.back = !!o.back; SPEC.busy = !!o.busy; SPEC.focus = ''; SPEC.keys = ''; SPEC.cards.clear(); $('sGrid').innerHTML = '';
+  ED.down = false; showView('vSpec'); SPEC.on = true; $('vSpec').scrollTop = 0;
+  $('sBack').hidden = !SPEC.back;
+  specRender(true); return true;
+}
+function specRender(){
+  if (!SPEC.on || !SPEC.src) return;
+  const d = SPEC.src(), now = performance.now(); if (!d) return;
+  $('sLbl').textContent = d.lbl || 'WATCHING'; $('sTheme').textContent = d.theme || '';
+  $('sNote').innerHTML = d.note || ''; $('sNote').hidden = !d.note;
+  $('sTimer').textContent = d.live ? fmt((d.endAt - now) / 1000) : '--'; $('sTimer').classList.toggle('hot', !!d.live && d.endAt - now <= 10000);
+  const keys = d.list.map(x => x.key).join(',');
+  if (keys !== SPEC.keys){
+    SPEC.keys = keys; SPEC.cards.clear(); const grid = $('sGrid'); grid.innerHTML = '';
+    for (const x of d.list){
+      const b = document.createElement('button'); b.className = 'acard speccard' + (x.me ? ' me' : ''); b.setAttribute('role', 'listitem');
+      b.innerHTML = '<div class="cv"></div><b></b><span class="st"></span>';
+      const cv = document.createElement('canvas'); cv.width = cv.height = 192; cv.className = 'px'; b.querySelector('.cv').appendChild(cv);
+      b.onclick = () => { SPEC.focus = x.key; SPEC.bigSig = null; SFX.click(); specRender(); };
+      grid.appendChild(b); SPEC.cards.set(x.key, {b, cv, sig:null});
+    }
+  }
+  for (const x of d.list){
+    const c = SPEC.cards.get(x.key); if (!c) continue;
+    const g = x.grid || blankArt(false), sig = specHash(g) + ':' + x.pal;
+    if (sig !== c.sig){ c.sig = sig; drawGrid(c.cv, g, x.pal || 'pico'); }
+    const nm = x.me ? 'You' : x.nm; if (c.b.querySelector('b').textContent !== nm) c.b.querySelector('b').textContent = nm;
+    const st = x.done ? 'DONE ✓' : d.live ? 'DRAWING…' : ''; if (c.b.querySelector('.st').textContent !== st) c.b.querySelector('.st').textContent = st;
+    c.b.classList.toggle('done', !!x.done); c.b.setAttribute('aria-label', `${nm}'s canvas${x.done ? ', done' : ''}. Tap for a close-up.`);
+  }
+  const f = SPEC.focus && d.list.find(x => x.key === SPEC.focus); if (SPEC.focus && !f) SPEC.focus = '';
+  $('sGrid').hidden = !!f; $('sBig').hidden = !f;
+  if (f){
+    const g = f.grid || blankArt(false), sig = f.key + ':' + specHash(g) + ':' + f.pal;
+    if (sig !== SPEC.bigSig){ SPEC.bigSig = sig; drawGrid($('sCv'), g, f.pal || 'pico', {gridLines:g.length <= CELLS}); }
+    const by = (f.me ? 'YOU' : UP(f.nm)) + (f.done ? ' · DONE ✓' : d.live ? ' · DRAWING…' : ''); if ($('sBy').textContent !== by) $('sBy').textContent = by;
+  }
+}
+function specUnfocus(){ if (!SPEC.focus) return; SPEC.focus = ''; SFX.click(); specRender(); }
+$('sAll').onclick = specUnfocus; $('sFrame').onclick = specUnfocus;
+addEventListener('keydown', e => { if (SPEC.on && e.key === 'Escape') specUnfocus(); });
+// back to my own drawing (I tapped DONE but the round's still going): the DONE button becomes WATCH to come back here
+function specToDraw(){ const src = SPEC.src; showView('vDraw'); SPEC.src = src; $('dDone').hidden = false; $('dDone').disabled = false; $('dDone').textContent = 'WATCH'; }
+$('sBack').onclick = () => { SFX.click(); specToDraw(); };
+$('sQuit').onclick = () => {
+  if (SPEC.busy){ show(NET.mm ? 'scrQueue' : 'scrRoom'); renderRoom(); return; }
+  if (SPEC.back){ specToDraw(); return; }
+  quitGame();
+};
+// open the watch screen after DONE, but only if a real player is still drawing (bots are always done)
+function specAfterDone(src){ const d = src(); if (d && d.live && d.list.some(x => !x.me && !x.bot && !x.done)) specOpen(src, {back:true}); }
+
+// everyone-draws-at-once modes (blitz, 3-color, copycat, battle royale), from the match snapshot
+function arenaSpecData(S, endAt, busy){
+  if (!S || !ARENA[S.k]) return null;
+  const now = performance.now(), live = S.ph === 'draw' || S.ph === 'turn' || S.ph === 'tgap';
+  const lbl = busy ? 'LIVE MATCH' : (S.out || []).includes(XC.me) ? "YOU'RE OUT · WATCHING" : 'WATCHING';
+  const later = busy ? '<b>YOU’LL JOIN THE NEXT MATCH</b>' : '';
+  if (S.k === 'imp') return {lbl, theme:'IMPOSTER', live, endAt, note:later || 'Everyone adds hints to one shared drawing.', list:[{key:'cv', nm:'Shared drawing', grid:impCanvas(S), pal:'pico'}]};
+  const rd = new Set(S.rdy || []), start = endAt - ((XINFO[S.k] && XINFO[S.k].time) || 60) * 1000;
+  const keys = arenaAlive(S).slice().sort((a, b) => (a === XC.me) - (b === XC.me));
+  const list = keys.map(k => {
+    const bot = k.startsWith('b:'); let g = arenaGrid(S, k);
+    if (bot && g && S.ph === 'draw') g = specReveal(g, 'pico', specBotF(start, endAt, now), ((S.bs || {})[k] || [7])[0]);
+    return {key:k, nm:xName(S, k), grid:g, pal:'pico', bot, me:k === XC.me, done:bot ? specBotF(start, endAt, now) >= 1 || S.ph !== 'draw' : rd.has(k) || S.ph !== 'draw'};
+  });
+  const n = list.filter(x => !x.me).length;
+  const note = later || (S.ph === 'draw' ? `${n} artist${n === 1 ? ' is' : 's are'} drawing. Tap a canvas for a close-up.` : 'Scoring the drawings…');
+  return {lbl, theme:S.k === 'cpy' ? 'COPY: ' + S.th : S.th || '', live:S.ph === 'draw', endAt, note, list};
+}
+const arenaSpecSrc = () => XC.s && ARENA[XC.s.k] && XC.s.k !== 'imp' ? arenaSpecData(XC.s, XC.endAt, false) : null;
+const xBusySrc = () => { const S = XC.watchS; return S && NET.last && NET.last.ph === 'x' && S.mid === XC.busy ? arenaSpecData(S, XC.watchEnd || 0, true) : null; };
+
+// classic rooms (and Picasso), on the host, a player in the match, or someone waiting for the next match
+function classicSpecSrc(){
+  if (!NET.named) return null;
+  const now = performance.now(), peers = NET.named.peers(), meP = peers.find(p => p.sameTab), myKey = meP ? 'p:' + meP.peer : '';
+  let mid, th, ph, endAt, tm, big, bots, humans, rdy, busy = false;
+  if (appMode === 'host' && GS && GS.net){
+    mid = GS.mid; th = GS.theme; ph = GS.phase; endAt = GS.end; tm = GS.time; big = !!GS.big;
+    bots = GS.players.filter(p => p.kind === 'bot').map(p => ({key:p.key, nm:p.nm, seed:p.seed, skill:p.skill, grid:p.grid}));
+    humans = GS.players.filter(p => p.kind !== 'bot').map(p => p.kind === 'local' ? myKey : p.key); rdy = new Set([...GS.ready].map(k => GS.players.find(p => p.key === k && p.kind === 'local') ? myKey : k));
+  } else {
+    const h = hostOf(peers), pr = h && h.presence; if (!pr || !pr.mid || pr.ph === 'room' || pr.ph === 'x') return null;
+    busy = appMode !== 'client' || pr.mid !== NET.mid;
+    if (busy && (pr.ph === 'draw' || pr.ph === 'theme') && pr.sq !== SPEC.bSq){ SPEC.bSq = pr.sq; SPEC.bEnd = now + (+pr.rem || 0) * 1000; }
+    mid = pr.mid; th = String(pr.th || '').slice(0, 30); ph = pr.ph; endAt = busy ? SPEC.bEnd || now : NET.endAt; tm = +pr.tm || 120; big = !!pr.big;
+    bots = (Array.isArray(pr.bs) ? pr.bs.slice(0, 12) : []).map((b, i) => ({key:'b:' + i, nm:cleanName(b[0]) || 'Bot', seed:+b[1] >>> 0, skill:clamp(+b[2] | 0, 0, 2)}));
+    humans = Array.isArray(pr.pk) ? pr.pk.map(String) : peers.filter(p => p.presence && p.presence.dr && p.presence.dr.m === mid).map(p => 'p:' + p.peer);
+    rdy = new Set((Array.isArray(pr.rdy) ? pr.rdy : []).map(String));
+    for (const p of peers) if (p.presence && p.presence.rdy === mid) rdy.add('p:' + p.peer);
+  }
+  const live = ph === 'draw', start = endAt - tm * 1000, f = live ? specBotF(start, endAt, now) : 1;
+  const list = humans.filter(k => k !== myKey || !busy).sort((a, b) => (a === myKey) - (b === myKey)).map(k => {
+    if (k === myKey) return {key:k, nm:'You', me:true, grid:ED.grid && ED.n === (big ? 64 : 32) ? ED.grid : null, pal:ED.pal || 'pico', done:rdy.has(k) || !live};
+    const p = peers.find(q => 'p:' + q.peer === k), dr = p && p.presence && p.presence.dr, ok = dr && (dr.e || dr.d) && dr.m === mid;
+    return {key:k, nm:(p && cleanName(p.presence.nm)) || 'Artist', grid:ok ? decDr(dr) : null, pal:ok && PALS[dr.p] ? dr.p : 'pico', done:rdy.has(k) || !live};
+  }).concat(bots.map(b => {
+    const full = b.grid || specBotArt(mid + ':' + b.key, () => artFor(th, b.seed, b.skill, big));
+    return {key:b.key, nm:b.nm, bot:true, grid:specReveal(full, 'pico', f, b.seed), pal:'pico', done:f >= 1};
+  }));
+  const n = list.filter(x => !x.me).length;
+  const note = busy ? '<b>YOU’LL JOIN THE NEXT MATCH</b>' + (ph === 'theme' ? ' · Picking the theme…' : live ? '' : ' · They’re voting now…')
+    : live ? `${n} artist${n === 1 ? ' is' : 's are'} drawing. Tap a canvas for a close-up.` : 'Time’s up!';
+  return {lbl:busy ? 'LIVE MATCH' : 'WATCHING', theme:ph === 'theme' ? '???' : th, live, endAt, note, list};
+}
+// joined a room mid-match: is there something to watch?
+function busyWatchSrc(){
+  const l = NET.last; if (!l || NET.host) return null;
+  if (l.ph === 'x') return XC.watchS && ARENA[XC.watchS.k] ? xBusySrc : null;
+  return l.ph && l.ph !== 'room' ? classicSpecSrc : null;
+}
+function busyWatch(auto){ const src = busyWatchSrc(); if (!(src && specOpen(src, {busy:true})) && !auto) toast('Nothing to watch right now. Hang on for the next match!'); }
+$('roomWatch').onclick = () => { SFX.click(); busyWatch(); };
+
 // ---------- main tick ----------
 let lastTickSec = -1, lastFrame = performance.now();
 function tick(){
@@ -5310,6 +5505,7 @@ function tick(){
   else if (appMode === 'room' && NET.hostLostAt && !NET.host) electHost();
   if (XG && (appMode === 'xhost' || appMode === 'xlocal')) xHostTick(now);
   if (xOn()) xLocalTick(now);
+  if (SPEC.on && now - SPEC.t > 400){ SPEC.t = now; specRender(); }
   // timers UI
   const end = appMode === 'client' ? NET.endAt : GS ? GS.end : 0;
   const ph = appMode === 'client' ? NET.phase : GS ? GS.phase : '';
