@@ -216,6 +216,19 @@ button.acard[disabled]{opacity:.5;cursor:default}
 @media (max-width:540px){ .specgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px} }
 .imppl i,.pdot{display:inline-block;width:10px;height:10px;margin-right:5px;vertical-align:-1px;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
 .who.imppl.now{outline:2px solid var(--y);outline-offset:1px}
+.who.imppl.me{color:var(--y)}
+/* imposter: make it impossible to miss your turn */
+.impturn{position:absolute;inset:0;z-index:3;display:grid;place-content:center;justify-items:center;gap:10px;background:rgba(26,28,44,.55);pointer-events:none;text-align:center}
+.impturn b{font:400 clamp(26px,9cqw,64px) var(--display);color:var(--y);text-shadow:4px 4px 0 var(--k),-2px -2px 0 var(--k),2px -2px 0 var(--k),-2px 2px 0 var(--k)}
+.impturn span{font:600 clamp(16px,4cqw,24px) var(--body);color:var(--w);background:var(--k);padding:4px 12px}
+.impturn.go{animation:impPop 1.9s ease-out both}
+@keyframes impPop{0%{opacity:0;transform:scale(1.6)}12%{opacity:1;transform:scale(1)}75%{opacity:1}100%{opacity:0}}
+.view.imp.mine .board{border-color:var(--y);animation:impGlow .8s ease-in-out infinite alternate}
+@keyframes impGlow{from{box-shadow:8px 8px 0 rgba(0,0,0,.5),0 0 0 4px var(--y)}to{box-shadow:8px 8px 0 rgba(0,0,0,.5),0 0 0 4px var(--y),0 0 34px 12px rgba(255,205,117,.8)}}
+.view.imp.mine .who.done{background:var(--y);color:var(--k);border-left-color:var(--o);font-size:20px;padding:6px 16px;font-weight:700}
+.view.imp.next .who.done{color:var(--y);border-left-color:var(--y)}
+.view.imp:not(.mine) .board canvas{cursor:not-allowed}
+@media (prefers-reduced-motion:reduce){ .impturn.go,.view.imp.mine .board{animation:none} .impturn.go{opacity:1} }
 .who.imppl.past{opacity:.5}
 .impbig{display:grid;justify-items:center}
 .impbig canvas{width:min(70vw,300px,38vh);height:auto;aspect-ratio:1;border:12px solid transparent;background:linear-gradient(var(--w),var(--w)) padding-box,var(--birch) border-box;box-shadow:0 0 0 2px #8a6a3a}
@@ -466,7 +479,12 @@ h2{font-family:var(--display);font-weight:400;font-size:20px;margin:0;line-heigh
 html{-webkit-text-size-adjust:100%}
 body{margin:0}
 .foot a{color:var(--s);text-decoration:underline;text-underline-offset:3px}
-.foot a.mainsite{color:var(--y);flex-basis:100%}
+/* the main site link: first thing on the menu, big and bright */
+.mainsite{display:grid;gap:4px;justify-items:center;text-align:center;background:var(--y);color:var(--k);padding:12px 14px;border:3px solid var(--k);box-shadow:6px 6px 0 rgba(0,0,0,.55);text-decoration:none;transition:transform .1s}
+.mainsite b{font:400 clamp(11px,3.4vw,15px)/1.3 var(--display);letter-spacing:0}
+.mainsite small{font:600 15px/1.25 var(--body);color:#3b2a14}
+.mainsite:hover,.mainsite:focus-visible{transform:translate(-2px,-2px);box-shadow:8px 8px 0 rgba(0,0,0,.55)}
+.mainsite:focus-visible{outline:3px solid var(--w);outline-offset:3px}
 </style>
 </head>
 <body>
@@ -476,6 +494,7 @@ body{margin:0}
 <!-- MENU -->
 <section class="screen scrim" id="scrMenu">
   <div class="col">
+    <a class="mainsite" id="mainSite" href="https://pixelbattlegame.com/" target="_blank" rel="noopener"><b>PLAY ON PIXELBATTLEGAME.COM ↗</b><small>Our main site. Your name, level and rank come with you.</small></a>
     <header class="logo">
       <div class="brand"><img class="mark" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACoUlEQVR4Xr2Xz2sTQRTH3xbx5LHXFm/SRhBE8CIEPAiCpYeAgiAW2n+h1YNF0Bwknj2poIjFXwFLDmIvpaCCUFqKpqHX5CqevAmufGfzJm9m3+zOJtAP5OfuvO/3vXkzySQ0ZKbWSPn9cTDothPoTOHpuMWl5tSk4v1vT8YuGLRNBcahf7dN/Z2fRH/r5hWfxyHRKjDoZsFmao3SmBCfrZ8tvK8oXq4CuPn2jUXzwHsezBx+mXfFPh05n+V1Hi/j+Zwoso6BL66cp2T5vq3I/KVDZ8jsI7dKuM6m0913tPT4dZFEeApYXCKNaEhhy0GPlrb26OXbTXVKgz0A94aDXk4LRvz+gLgdw4ix2higrgIETy5cz8Kcm3MNnMymQ+X9PydzJiQeNJCDTQzF01fkNKfJ/s6bbBhMKFULEdwHnCqAxQ2iq2dsHDbhiA/ZXt2Pyj6+AqfXRwkIE8BmzuJPs0pIE0WoTSixnf1rlD1Ipo+C4uDy74/mtWwzy03BqQcfHAMIYKZjerThxIjzOCeZz4NcMUoroFaDG84rO2delrWk8o9RmXhVog2o3T5sOM4cK8NfomVEGYgSF01axUTQADdjJXFlnwBa8zGFTRgjDvwlKn+ik1vFSzFYgRhxbYkaApXQUA1A/OHaM+d+v+HkUvP3Cd8EYvl/bBj1HxEG1Bdq1Ez/mPuKxJmQieaPLFbIhGMALufaKW1cXKadTtcxEbPJ+CaarVUTA7HutTYppYVcJawBFmekia8r18zeHrPDsQlfnPFNmFXgi0tufn9O662VKHEJ9xEy10ioY2KWbkTjiAMEx9gy+GhGvYY5qjngu5iyhzDTQZ3cZc4e2ArgZmliUnFndQgTUhyYtOXpqMqpqApaXJyQbd0nPaRWhY/n/wG2Oo+n/iMkCgAAAABJRU5ErkJggg==" alt="" width="32" height="32"><h1 aria-label="Pixel Battle"><span style="color:#ff77a8">PIXEL</span><br><span style="color:#ffcd75">BATTLE</span></h1></div>
       <p>Get a <b>theme</b>. Draw it in pixels before time runs out. Everyone <b>votes 1–10</b>. Best artist wins.</p>
@@ -507,7 +526,7 @@ body{margin:0}
       <div><b>3 VOTE</b>Rate every drawing 1–10.</div>
       <div><b>4 WIN</b>Highest average wins. Or practice solo for a score.</div>
     </div>
-    <div class="foot"><a class="mainsite" id="mainSite" href="https://pixelbattlegame.com/" target="_blank" rel="noopener">Play on our main site, pixelbattlegame.com ↗</a><a href="about.html">How to play</a><a href="privacy.html">Privacy</a><span id="netDot"><span class="dot off"></span>Connecting to online…</span></div>
+    <div class="foot"><a href="about.html">How to play</a><a href="privacy.html">Privacy</a><span id="netDot"><span class="dot off"></span>Connecting to online…</span></div>
   </div>
 </section>
 
@@ -643,7 +662,7 @@ body{margin:0}
   </header>
   <div class="dmain">
     <div class="tools" id="tools" role="toolbar" aria-label="Drawing tools"></div>
-    <div class="bwrap"><div class="board" id="board"><canvas id="ed" class="px" width="512" height="512" aria-label="Drawing canvas"></canvas></div></div>
+    <div class="bwrap"><div class="board" id="board"><canvas id="ed" class="px" width="512" height="512" aria-label="Drawing canvas"></canvas><div class="impturn" id="impTurn" hidden aria-live="assertive"><b>YOUR TURN!</b><span></span></div></div></div>
     <div class="palette" id="palette" role="group" aria-label="Colors"></div>
   </div>
   <div class="chabox" id="chaBox">
@@ -2628,7 +2647,7 @@ function edChanged(){ ED.dirty = true; edRender(); }
 function edRender(){ drawGrid(edCv, ED.grid, ED.pal, {gridLines:ED.gridOn, mirror:ED.mirror, hover:ED.hover, segs:ED.segView, segFlash:ED.segFlash && performance.now() - ED.segFlash < 600}); tlRec(); }
 function cellOf(e){ const r = edCv.getBoundingClientRect(), N = ED.n; return [Math.floor((e.clientX - r.left) / r.width * N), Math.floor((e.clientY - r.top) / r.height * N)]; }
 function paintAt(x, y){
-  // imposter hints: only your colour, one pixel at a time, and only so much ink per turn
+  // imposter hints: black only, one pixel at a time, and only so much ink per turn
   if (ED.ink){ const n = ED.n, i = y * n + x; if (x < 0 || y < 0 || x >= n || y >= n) return; if (!ED.ink.used.has(i) && ED.ink.used.size >= ED.ink.max) return; ED.ink.used.add(i); ED.grid[i] = ED.color; return; }
   const c = ED.tool === 'erase' ? PALS[ED.pal].paper : ED.color, N = ED.n, sz = N > 32 && ED.size === 2 ? 3 : ED.size;
   for (let j = 0; j < sz; j++) for (let i = 0; i < sz; i++){
@@ -3178,11 +3197,11 @@ const XMODES = [
   {k:'tri', grp:'battle', nm:'3-COLOR CHALLENGE', col:'#a7f070', art:'FLOWER', tag:'3 rounds · only 3 colors',
     short:'Everyone gets the same 3 colors.', desc:'Each round everyone gets the same 3 random colors (plus white) and 90 seconds to draw the prompt with only those. Get creative with what you have. The bot judges score each drawing and the highest total after 3 rounds wins.'},
   {k:'cpy', grp:'battle', nm:'COPYCAT', col:'#73eff7', art:'OWL', tag:'3 rounds · draw from memory',
-    short:'See it for 5 seconds. Redraw it.', desc:'A picture shows on screen for 5 seconds, then disappears. Redraw it from memory in 45 seconds. Your score is how closely your pixels match the original: the right colors in the right places. 3 rounds, highest total wins.'},
+    short:'See it for 20 seconds. Redraw it.', desc:'A picture shows on screen for 20 seconds, then disappears. Redraw it from memory in 45 seconds. Your score is how closely your pixels match the original: the right colors in the right places. 3 rounds, highest total wins.'},
   {k:'pic', grp:'battle', nm:'PICASSO', col:'#c58bff', art:'CASTLE', tag:'8 players · 10 minutes · 64×64',
     short:'A big canvas and 10 minutes.', desc:'8 artists, a big 64×64 canvas and 10 minutes to draw your masterpiece. Then everyone votes, just like a normal battle.'},
   {k:'imp', grp:'party', nm:'IMPOSTER', col:'#ffd23f', art:'GHOST', tag:'3–8 players · one shared drawing',
-    short:'One player has a different word.', desc:'Everyone gets the same word except one secret imposter, who gets a similar one (like CAT and DOG). Nobody is told who the imposter is, maybe not even the imposter! Everyone takes turns adding a tiny hint to ONE shared drawing, each in their own color: 5 seconds and only 10 pixels per turn. Then vote for the player whose lines don\'t fit. Catch the imposter for 2 points. The imposter gets a point for every wrong vote and 3 more for getting away. 3 rounds.'},
+    short:'One player has a different word.', desc:'Everyone gets the same word except one secret imposter, who gets a similar one (like CAT and DOG). Nobody is told who the imposter is, maybe not even the imposter! Everyone takes turns adding a tiny hint to ONE shared drawing, all in black, so you can\'t tell who drew what: 5 seconds and only 10 pixels per turn. Then everyone\'s lines are shown one player at a time: vote for the player whose lines don\'t fit. Catch the imposter for 2 points. The imposter gets a point for every wrong vote and 3 more for getting away. 3 rounds.'},
   {k:'cha', grp:'party', nm:'CHARADES', col:'#41a6f6', art:'CAT', tag:'up to 8 players · 60 second turns',
     short:'Draw a secret word. Others guess.', desc:'Up to 8 players take turns drawing a secret word while everyone else types guesses. A new letter of the word shows every 10 seconds. First to guess gets 5 points, then 4, 3, 2, and 1 after that. The drawer gets 1 point for every player who guesses it.'},
   {k:'duo', grp:'party', nm:'TEAM BATTLE', col:'#38b7a8', art:'HOUSE', tag:'2v2 to 5v5 · 3 minutes · 64×64',
@@ -4286,7 +4305,7 @@ async function mmTick(){
 const XINFO = {duo:{name:'TEAM BATTLE', max:10, time:180}, cha:{name:'CHARADES', max:8, turn:60},
   blz:{name:'BLITZ', max:8, rounds:5, time:30, fill:4, bots:3},
   tri:{name:'3-COLOR', max:8, rounds:3, time:90, fill:4, bots:3},
-  cpy:{name:'COPYCAT', max:8, rounds:3, time:45, show:5, fill:4, bots:3},
+  cpy:{name:'COPYCAT', max:8, rounds:3, time:45, show:20, fill:4, bots:3},
   imp:{name:'IMPOSTER', max:8, rounds:3, turn:5, ink:10, vote:30, fill:5, bots:4, min:3},
   roy:{name:'BATTLE ROYALE', max:12, rounds:0, time:45, fill:8, bots:11, min:3}};
 // modes where everyone draws at the same time each round
@@ -4852,11 +4871,12 @@ const arenaAlive = S => (S.pl || []).filter(k => !(S.out || []).includes(k));
 const arenaPts = (S, v) => S.k === 'imp' ? `${v | 0} PTS` : ((v | 0) / 10).toFixed(1);
 
 // ---------- imposter: one shared canvas, everyone adds a tiny hint in turn ----------
-// Each player has their own colour. On your turn you get a few seconds and only a few pixels of ink, so the hints stay
-// small. The host keeps the canvas; the player whose turn it is sends their pixels in their presence (`xp`).
+// Everyone draws in black, so nobody can tell who drew what until the vote. The host still remembers whose pixel is whose
+// (each player has their own number in the canvas, shown as black). On your turn you get a few seconds and only a few
+// pixels of ink, so the hints stay small. The host keeps the canvas; the player whose turn it is sends their pixels in their presence (`xp`).
 const IMP_COLS = [8, 12, 3, 9, 2, 14, 4, 1, 11, 13, 5, 0];
 const impCol = (S, key) => IMP_COLS[Math.max(0, (S.pl || []).indexOf(key)) % IMP_COLS.length];
-const impPaper = 7;
+const impPaper = 7, IMP_INK = 0;   // white paper, black ink for everyone
 // the picture each word "means" to the bots: everyone with the same word has the same picture in mind, so their hints
 // fit together, and the imposter's hints come from a different picture
 const IMP_REF = new Map();
@@ -4940,32 +4960,47 @@ function impBotVote(p){
   return best;
 }
 // ---------- every device ----------
-const impCanvas = S => S.cv ? decGrid(S.cv) : new Uint8Array(CELLS).fill(impPaper);
-function impLayer(S, cv, key){ const col = impCol(S, key), g = new Uint8Array(CELLS).fill(impPaper); for (let i = 0; i < CELLS; i++) if (cv[i] === col) g[i] = col; return g; }
+// the canvas with whose-pixel-is-whose, and what everyone sees: every mark in black
+const impRaw = S => S.cv ? decGrid(S.cv) : new Uint8Array(CELLS).fill(impPaper);
+const impBlack = g => g.map(v => v === impPaper ? impPaper : IMP_INK);
+const impCanvas = S => impBlack(impRaw(S));
+// one player's own lines (from the raw canvas), in black
+function impLayer(S, raw, key){ const col = impCol(S, key), g = new Uint8Array(CELLS).fill(impPaper); for (let i = 0; i < CELLS; i++) if (raw[i] === col) g[i] = IMP_INK; return g; }
+// a big "YOUR TURN!" over the board, so nobody misses their turn
+function impTurnFlash(on, ink){
+  const el = $('impTurn'); if (!el) return; clearTimeout(XC.impFlashT);
+  if (!on){ el.hidden = true; return; }
+  el.querySelector('span').textContent = `Add up to ${ink} pixels`;
+  el.hidden = false; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+  XC.impFlashT = setTimeout(() => { el.hidden = true; }, 1900);
+  try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch(e){}
+}
 function impRender(S, changed){
   const key = (S.ord || [])[S.tk], mine = key === XC.me && S.ph === 'turn', cv = impCanvas(S), tk = S.mid + ':' + S.r + ':' + S.tk;
   if ($('vDraw').hidden || !$('vDraw').classList.contains('imp') || XC.impR !== S.mid + ':' + S.r){
     XC.impR = S.mid + ':' + S.r; ED.ink = null;
     showView('vDraw'); $('vDraw').className = 'view arena imp';
-    edStart('pico', 32, [impCol(S, XC.me)]); ED.enabled = false;
+    edStart('pico', 32, [IMP_INK]); ED.enabled = false; impTurnFlash(false);
     $('dTheme').parentNode.firstChild.textContent = 'YOUR WORD: '; $('dTheme').textContent = arenaWord(S, XC.me);
     musicStart(); lastTickSec = -1;
     if (NET.named) NET.named.presence({xr:0, xp:null, xv:null}).catch(() => {});
   }
   if (mine && XC.impTurn !== tk){
     // my turn starts
-    XC.impTurn = tk; ED.ink = {max:S.ink || XINFO.imp.ink, used:new Set(), t:S.tk}; ED.enabled = true; ED.tool = 'pen'; ED.size = 1; ED.mirror = false; ED.color = impCol(S, XC.me);
-    XC.lastXp = ''; XC.lastXpT = 0; SFX.reveal(2); toast(`Your turn! Add a tiny hint: ${ED.ink.max} pixels.`);
+    XC.impTurn = tk; ED.ink = {max:S.ink || XINFO.imp.ink, used:new Set(), t:S.tk}; ED.enabled = true; ED.tool = 'pen'; ED.size = 1; ED.mirror = false; ED.color = IMP_INK;
+    XC.lastXp = ''; XC.lastXpT = 0; SFX.reveal(2); impTurnFlash(true, ED.ink.max);
     $('dDone').hidden = false; $('dDone').disabled = false; $('dDone').textContent = 'DONE';
   }
-  if (!mine && ED.ink){ impSendXp(S, true); ED.ink = null; ED.enabled = false; ED.down = false; }
+  if (!mine && ED.ink){ impSendXp(S, true); ED.ink = null; ED.enabled = false; ED.down = false; impTurnFlash(false); }
+  const next = !mine && S.ph === 'turn' && (S.ord || [])[S.tk + 1] === XC.me;
+  $('vDraw').classList.toggle('mine', mine); $('vDraw').classList.toggle('next', next);
   if (!mine){ $('dDone').hidden = true; }
   // what's on the canvas: the host's copy, plus my own pixels while I'm still drawing
-  if (ED.ink) for (const i of ED.ink.used) cv[i] = impCol(S, XC.me);
+  if (ED.ink) for (const i of ED.ink.used) cv[i] = IMP_INK;
   if (!ED.down){ ED.grid = cv; edRender(); }
   const left = ED.ink ? ED.ink.max - ED.ink.used.size : 0;
-  const h = `<span class="who done" style="--pc:${PALS.pico.c[impCol(S, key)]}">${mine ? `YOUR TURN · ${left} PIXELS LEFT` : S.ph === 'turn' ? `${esc(UP(xName(S, key)))} IS DRAWING` : 'NEXT…'}</span>` +
-    (S.ord || []).map((k, i) => `<span class="who imppl${i === S.tk ? ' now' : ''}${i < S.tk ? ' past' : ''}"><i style="background:${PALS.pico.c[impCol(S, k)]}"></i>${esc(xName(S, k))}</span>`).join('');
+  const h = `<span class="who done">${mine ? `YOUR TURN · ${left} PIXELS LEFT` : S.ph === 'turn' ? `${esc(UP(xName(S, key)))} IS DRAWING${next ? ' · YOU\'RE NEXT!' : ''}` : 'NEXT…'}</span>` +
+    (S.ord || []).map((k, i) => `<span class="who imppl${i === S.tk ? ' now' : ''}${i < S.tk ? ' past' : ''}${k === XC.me ? ' me' : ''}">${k === XC.me ? 'YOU' : esc(xName(S, k))}</span>`).join('');
   if (h !== XC.statKey){ XC.statKey = h; $('dStatus').innerHTML = h; }
 }
 function impSendXp(S, force){
@@ -4977,15 +5012,15 @@ function impSendXp(S, force){
 function impVote(S){
   arenaChrome(false);
   if (XC.voteR !== S.mid + ':' + S.r){ XC.vote = ''; XC.voteR = S.mid + ':' + S.r; }
-  const cv = impCanvas(S);
+  const raw = impRaw(S), cv = impBlack(raw);
   XC.arts = (XC.arts || []).filter(a => a.r !== S.r).concat({r:S.r, th:arenaWord(S, XC.me), g:cv, s:null});
   $('xrLbl').textContent = 'IMPOSTER · ' + arenaRoundTxt(S); $('xrTitle').textContent = 'WHO IS THE IMPOSTER?';
   const body = $('xrBody');
-  body.innerHTML = `<p class="sub" style="text-align:center;margin:0">Your word was <b style="color:var(--y)">${esc(arenaWord(S, XC.me))}</b>. Whose lines don't fit? Tap them.</p><div class="impbig"></div><div class="agrid"></div><p class="anext" id="xrVst"></p><p class="anext">Voting ends in <b id="xrNext"></b></p>`;
+  body.innerHTML = `<p class="sub" style="text-align:center;margin:0">Your word was <b style="color:var(--y)">${esc(arenaWord(S, XC.me))}</b>. Here are everyone's lines, one player at a time. Whose don't fit? Tap them.</p><div class="impbig"></div><div class="agrid"></div><p class="anext" id="xrVst"></p><p class="anext">Voting ends in <b id="xrNext"></b></p>`;
   body.querySelector('.impbig').appendChild(smallCanvas(cv, 'pico', 256));
   const grid = body.querySelector('.agrid');
   (S.pl || []).forEach(k => {
-    const c = arenaCard(S, k, {button:true, grid:impLayer(S, cv, k), cls:XC.vote === k ? 'pick' : '', sub:`<i class="pdot" style="background:${PALS.pico.c[impCol(S, k)]}"></i>their lines`}); c.dataset.k = k;
+    const c = arenaCard(S, k, {button:true, grid:impLayer(S, raw, k), cls:XC.vote === k ? 'pick' : '', sub:k === XC.me ? 'your lines' : 'their lines'}); c.dataset.k = k;
     if (k === XC.me) c.disabled = true;
     c.onclick = () => { if (k === XC.me || !XC.s || XC.s.ph !== 'vote') return; arenaCastVote(k); grid.querySelectorAll('.acard').forEach(x => x.classList.toggle('pick', x.dataset.k === k)); SFX.click(); };
     grid.appendChild(c);
@@ -5227,9 +5262,9 @@ function arenaReveal2(S){
   const body = $('xrBody'), last = S.r + 1 >= XINFO.imp.rounds;
   body.innerHTML = `<div class="xbanner">${me ? (S.ct ? 'YOU WERE THE IMPOSTER AND GOT CAUGHT!' : 'YOU WERE THE IMPOSTER AND GOT AWAY!') : `${esc(UP(xName(S, W.ik)))} WAS THE IMPOSTER!`}</div>
     <p class="sub" style="text-align:center;margin:0">${me ? 'You' : esc(xName(S, W.ik))} had <b style="color:var(--q)">${esc(W.iw)}</b>. Everyone else had <b style="color:var(--y)">${esc(W.w)}</b>.</p><div class="impbig"></div><div class="agrid"></div><p class="anext">${last ? 'Final results' : 'Next round'} in <b id="xrNext"></b></p>`;
-  const cv = impCanvas(S); body.querySelector('.impbig').appendChild(smallCanvas(cv, 'pico', 256));
+  const raw = impRaw(S), cv = impBlack(raw); body.querySelector('.impbig').appendChild(smallCanvas(cv, 'pico', 256));
   const grid = body.querySelector('.agrid'), order = (S.pl || []).slice().sort((a, b) => (b === W.ik) - (a === W.ik) || (rs[b] | 0) - (rs[a] | 0));
-  order.forEach(k => grid.appendChild(arenaCard(S, k, {grid:impLayer(S, cv, k), cls:k === W.ik ? 'imp' : '', tag:k === W.ik ? 'IMPOSTER' : '', sc:`+${rs[k] | 0} PTS`, sub:`${cnt[k] | 0} vote${(cnt[k] | 0) === 1 ? '' : 's'}${vt[k] ? ` · voted for ${vt[k] === XC.me ? 'you' : esc(xName(S, vt[k]))}` : ''}`})));
+  order.forEach(k => grid.appendChild(arenaCard(S, k, {grid:impLayer(S, raw, k), cls:k === W.ik ? 'imp' : '', tag:k === W.ik ? 'IMPOSTER' : '', sc:`+${rs[k] | 0} PTS`, sub:`${cnt[k] | 0} vote${(cnt[k] | 0) === 1 ? '' : 's'}${vt[k] ? ` · voted for ${vt[k] === XC.me ? 'you' : esc(xName(S, vt[k]))}` : ''}`})));
   if (me ? !S.ct : vt[XC.me] === W.ik){ SFX.unlock(); confetti(60); } else SFX.land();
 }
 function arenaResults(S){
