@@ -3197,7 +3197,7 @@ const XMODES = [
   {k:'tri', grp:'battle', nm:'3-COLOR CHALLENGE', col:'#a7f070', art:'FLOWER', tag:'3 rounds · only 3 colors',
     short:'Everyone gets the same 3 colors.', desc:'Each round everyone gets the same 3 random colors (plus white) and 90 seconds to draw the prompt with only those. Get creative with what you have. The bot judges score each drawing and the highest total after 3 rounds wins.'},
   {k:'cpy', grp:'battle', nm:'COPYCAT', col:'#73eff7', art:'OWL', tag:'3 rounds · draw from memory',
-    short:'See it for 20 seconds. Redraw it.', desc:'A picture shows on screen for 20 seconds, then disappears. Redraw it from memory in 45 seconds. Your score is how closely your pixels match the original: the right colors in the right places. 3 rounds, highest total wins.'},
+    short:'See it for 5 seconds. Redraw it.', desc:'A picture shows on screen for 5 seconds, then disappears. Redraw it from memory in 60 seconds. Your score is how closely your pixels match the original: the right colors in the right places. 3 rounds, highest total wins.'},
   {k:'pic', grp:'battle', nm:'PICASSO', col:'#c58bff', art:'CASTLE', tag:'8 players · 10 minutes · 64×64',
     short:'A big canvas and 10 minutes.', desc:'8 artists, a big 64×64 canvas and 10 minutes to draw your masterpiece. Then everyone votes, just like a normal battle.'},
   {k:'imp', grp:'party', nm:'IMPOSTER', col:'#ffd23f', art:'GHOST', tag:'3–8 players · one shared drawing',
@@ -4305,7 +4305,7 @@ async function mmTick(){
 const XINFO = {duo:{name:'TEAM BATTLE', max:10, time:180}, cha:{name:'CHARADES', max:8, turn:60},
   blz:{name:'BLITZ', max:8, rounds:5, time:30, fill:4, bots:3},
   tri:{name:'3-COLOR', max:8, rounds:3, time:90, fill:4, bots:3},
-  cpy:{name:'COPYCAT', max:8, rounds:3, time:45, show:20, fill:4, bots:3},
+  cpy:{name:'COPYCAT', max:8, rounds:3, time:60, show:5, fill:4, bots:3},
   imp:{name:'IMPOSTER', max:8, rounds:3, turn:5, ink:10, vote:30, fill:5, bots:4, min:3},
   roy:{name:'BATTLE ROYALE', max:12, rounds:0, time:45, fill:8, bots:11, min:3}};
 // modes where everyone draws at the same time each round
