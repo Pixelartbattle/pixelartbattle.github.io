@@ -877,10 +877,10 @@ const statName = m => STAT_NAMES[m] || (typeof XINFO !== 'undefined' && XINFO[m]
 // Username + password (no email). Progress (profile, stats and the Hall of Artworks) is saved on our small server
 // after every change, and loaded on any device you log in on.
 const ACCT_API = 'https://pixel-battle-accounts.pixelbattlegame.workers.dev';
-const acct = Object.assign({name:'', token:'', at:0, err:''}, store.get('acct', {}));
+const acct = Object.assign({name:'', token:'', at:0, err:'', dirty:0}, store.get('acct', {}));
 let acctTimer = 0, acctBusy = false, acctAgain = false, acctPulledAt = 0;
 const acctOn = () => !!(ACCT_API && acct.token);
-const acctSave = () => store.set('acct', {name:acct.name, token:acct.token, at:acct.at});
+const acctSave = () => store.set('acct', {name:acct.name, token:acct.token, at:acct.at, dirty:acct.dirty || 0});
 async function acctCall(method, path, body){
   let r;
   try { r = await fetch(ACCT_API + path, {method, headers:Object.assign({'Content-Type':'application/json'}, acct.token ? {Authorization:'Bearer ' + acct.token} : {}), body:body ? JSON.stringify(body) : undefined}); }
@@ -890,12 +890,12 @@ async function acctCall(method, path, body){
   return j || {};
 }
 function acctPack(){ return {v:1, prof, folio:folio()}; }
-function acctDirty(){ if (!acctOn()) return; clearTimeout(acctTimer); acctTimer = setTimeout(acctPush, 2500); }
+function acctDirty(){ if (!acctOn()) return; if (!acct.dirty){ acct.dirty = Date.now(); acctSave(); } clearTimeout(acctTimer); acctTimer = setTimeout(acctPush, Date.now() - acct.dirty > 15000 ? 0 : 2500); }
 async function acctPush(){
   if (!acctOn()) return; if (acctBusy){ acctAgain = true; return; }
-  acctBusy = true; acct.err = ''; renderAcctRow();
+  acctBusy = true; acct.err = ''; const was = acct.dirty; acct.dirty = 0; renderAcctRow();
   try { const j = await acctCall('PUT', '/me', {data:acctPack()}); acct.at = j.updated || Date.now(); }
-  catch(e){ if (e.status === 401) acctLost(); else { acct.err = e.code === 'offline' ? 'offline' : e.message; clearTimeout(acctTimer); acctTimer = setTimeout(acctPush, 60000); } }
+  catch(e){ if (e.status === 401) acctLost(); else { acct.dirty = acct.dirty || was || Date.now(); acct.err = e.code === 'offline' ? 'offline' : e.message; clearTimeout(acctTimer); acctTimer = setTimeout(acctPush, 60000); } }
   acctBusy = false; acctSave(); renderAcctRow();
   if (acctAgain){ acctAgain = false; acctDirty(); }
 }
@@ -916,7 +916,7 @@ function acctAdopt(d){
 async function acctPull(force){
   if (!acctOn() || (!force && Date.now() - acctPulledAt < 60000) || appMode !== 'menu') return;
   acctPulledAt = Date.now();
-  try { const j = await acctCall('GET', '/me'); if (j.name) acct.name = j.name; acct.err = ''; if (acctAdopt(j.data)) acctDirty(); else { acct.at = j.updated || acct.at; acctSave(); } }
+  try { const j = await acctCall('GET', '/me'); if (j.name) acct.name = j.name; acct.err = ''; if (acctAdopt(j.data) || acct.dirty) acctDirty(); else { acct.at = j.updated || acct.at; acctSave(); } }
   catch(e){ if (e.status === 401) acctLost(); else acct.err = e.code === 'offline' ? 'offline' : e.message; }
   renderAcctRow();
 }
@@ -3268,7 +3268,16 @@ $('acctDelGo').onclick = async () => {
   catch(e){ m.textContent = e.message; m.classList.add('bad'); }
 };
 setTimeout(() => acctPull(true), 1500);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') acctPull(false); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') acctPull(false); else acctFlush(); });
+// leaving the page or putting the app away: send what hasn't been saved yet right now (keepalive lets it finish after the page closes)
+function acctFlush(){
+  if (!acctOn() || !acct.dirty || acctBusy) return; clearTimeout(acctTimer);
+  let body; try { body = JSON.stringify({data:acctPack()}); } catch(e){ return; }
+  try { fetch(ACCT_API + '/me', {method:'PUT', keepalive:body.length < 60000, headers:{'Content-Type':'application/json', Authorization:'Bearer ' + acct.token}, body}).then(r => { if (r.ok){ acct.dirty = 0; acct.at = Date.now(); acctSave(); } }).catch(() => {}); } catch(e){}
+}
+window.addEventListener('pagehide', acctFlush);
+// every 2 minutes: pick up progress made on your other devices, retry anything unsaved, and keep 'Saved … ago' current
+setInterval(() => { if (!acctOn() || document.visibilityState !== 'visible') return; if (acct.dirty && !acctBusy) acctPush(); else acctPull(false); renderAcctRow(); }, 120000);
 
 // another tab or a finished match may have changed the saved rank points: always show the saved number
 function syncRp(){ const saved = store.get('prof', {}); for (const k of ['rp', 'rg', 'rw', 'rpk', 'rlast', 'rpend']) if (k in saved) prof[k] = saved[k]; prof.rp = Math.max(0, Math.round(+prof.rp || 0)); }
