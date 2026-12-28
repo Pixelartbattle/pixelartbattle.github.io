@@ -3216,7 +3216,7 @@ function renderAcctRow(){
   if (!$('scrAcct').hidden) renderAcct();
 }
 let acctTab = 'new';
-function openAcct(tab){ acctTab = tab === 'in' && !acctOn() ? 'login' : tab; $('acctName').value = acctOn() ? '' : ($('acctName').value || (prof.name || '').replace(/[^A-Za-z0-9 _-]/g, '')); $('acctPass').value = ''; acctMsg(''); renderAcct(); show('scrAcct'); }
+function openAcct(tab){ acctTab = tab === 'in' && !acctOn() ? 'login' : tab; $('acctName').value = ''; $('acctPass').value = ''; acctMsg(''); renderAcct(); show('scrAcct'); }
 function acctMsg(t, bad){ const m = $('acctMsg'); m.hidden = !t; m.textContent = t || ''; m.classList.toggle('bad', !!bad); }
 function renderAcct(){
   const on = acctOn(); $('acctOut').hidden = on; $('acctIn').hidden = !on;
