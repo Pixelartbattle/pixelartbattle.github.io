@@ -903,7 +903,8 @@ async function acctPush(){
 function acctAdopt(d){
   if (!d || typeof d !== 'object') return true;
   const sp = d.prof && typeof d.prof === 'object' ? d.prof : null, mine = (+prof.xp || 0) > (sp ? +sp.xp || 0 : -1);
-  if (sp && !mine){ Object.assign(prof, sp); prof.unl = ['pico']; prof.pal = 'pico'; store.set('prof', prof); }
+  // your in-game name is yours on each device: the account never replaces it (a brand-new device with no name yet borrows the last one you used)
+  if (sp && !mine){ const myName0 = prof.name; Object.assign(prof, sp); if (myName0) prof.name = myName0; prof.unl = ['pico']; prof.pal = 'pico'; store.set('prof', prof); }
   if (Array.isArray(d.folio) && d.folio.length){
     const list = folio(), have = new Set(list.map(x => x.id || x.e + '|' + x.t)); let added = 0;
     for (const x of d.folio) if (x && typeof x === 'object' && typeof x.e === 'string' && !have.has(x.id || x.e + '|' + x.t)){ list.push(x); added++; }
@@ -3221,7 +3222,7 @@ function renderAcct(){
   const on = acctOn(); $('acctOut').hidden = on; $('acctIn').hidden = !on;
   if (on){
     $('acctTitle').textContent = 'YOUR ACCOUNT';
-    $('acctWho').innerHTML = `Logged in as <b>${esc(acct.name)}</b>. Your level, rank, stats and Hall of Artworks save to your account after every game. Log in with the same username on any device to pick up where you left off.`;
+    $('acctWho').innerHTML = `Logged in as <b>${esc(acct.name)}</b>. Your level, rank, stats and Hall of Artworks save to your account after every game. Log in with the same username on any device to pick up where you left off. Your in-game name is separate from your username: change it any time on the menu.`;
     $('acctSync').textContent = acctBusy ? 'Saving…' : acct.err === 'offline' ? "Couldn't reach the account server. It keeps trying in the background." : acct.err || (acct.at ? 'Last saved ' + agoText(acct.at) + '.' : 'Saved.');
     return;
   }
@@ -3229,7 +3230,7 @@ function renderAcct(){
   $('acctTitle').textContent = isNew ? 'MAKE AN ACCOUNT' : 'LOG IN';
   $('acctTabNew').setAttribute('aria-pressed', isNew); $('acctTabIn').setAttribute('aria-pressed', !isNew);
   $('acctPass').autocomplete = isNew ? 'new-password' : 'current-password';
-  $('acctLead').textContent = isNew ? 'Save your level, rank, stats and Hall of Artworks, and keep them on any device: phone, tablet, computer or the app.' : 'Log in to load your progress onto this device.';
+  $('acctLead').textContent = isNew ? 'Save your level, rank, stats and Hall of Artworks, and keep them on any device: phone, tablet, computer or the app. Your username is only for logging in. Your in-game name stays separate, and you can change it any time.' : 'Log in to load your progress onto this device.';
   $('acctHint').hidden = !isNew;
   $('acctGo').textContent = isNew ? 'MAKE ACCOUNT' : 'LOG IN';
 }
