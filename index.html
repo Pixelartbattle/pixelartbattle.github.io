@@ -73,7 +73,7 @@ canvas.px{image-rendering:pixelated;display:block}
 .logo p b{color:var(--y);font-weight:700}
 .me{display:grid;gap:10px}
 .lbl{font-family:var(--display);font-size:9px;letter-spacing:.06em;color:var(--s);text-transform:uppercase}
-input[type=text]{width:100%;min-width:0;background:var(--e);border:4px solid var(--d);color:var(--w);font:600 20px var(--body);padding:6px 10px;border-radius:0}
+input[type=text],input[type=password]{width:100%;min-width:0;background:var(--e);border:4px solid var(--d);color:var(--w);font:600 20px var(--body);padding:6px 10px;border-radius:0}
 .lvl{display:flex;align-items:center;gap:8px;font-family:var(--display);font-size:10px}
 .xpbar{flex:1;height:10px;background:var(--e);min-width:60px}
 .xpbar i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,var(--l) 0 6px,var(--g) 6px 8px);transition:width 1.2s steps(16)}
@@ -100,6 +100,32 @@ input[type=text]{width:100%;min-width:0;background:var(--e);border:4px solid var
 .tierlist b{font:400 11px var(--display)}
 .tierlist span{font:400 10px var(--display);color:var(--s)}
 .tierlist li.me{border-color:var(--y)}
+/* stats bar on the menu, stats page, account screen */
+.statbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:6px;align-items:center;width:100%;border:0;background:var(--e);color:var(--w);padding:8px 10px;margin-top:2px;box-shadow:inset -3px -3px 0 rgba(0,0,0,.3);text-align:left;cursor:pointer}
+.statbar span{display:grid;gap:3px;font:400 7px var(--display);color:var(--s);min-width:0}
+.statbar b{font:400 13px var(--display);color:var(--w);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.statbar .more{font-size:8px;color:var(--y);white-space:nowrap}
+.statbar:hover .more{color:var(--w)}
+.acctrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between;font-size:14px;color:var(--s);margin-top:2px}
+.acctrow .t{flex:1 1 180px;min-width:0}.acctrow b{color:var(--w)}.acctrow .warn{color:var(--o)}
+.acctb{height:30px;font-size:8px;color:var(--y);flex:none}
+.statgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
+.stile{background:var(--e);padding:10px;display:grid;gap:5px;align-content:start;min-width:0}
+.stile .k{font:400 8px var(--display);color:var(--s)}
+.stile b{font:400 18px var(--display);color:var(--y);overflow-wrap:anywhere}
+.stile small{font-size:13px;color:var(--s);overflow-wrap:anywhere}
+.statmodes li i{background:var(--y)}
+.statmodes small{color:var(--s);font-weight:400}
+.statmodes li.empty{grid-template-columns:minmax(0,1fr)}
+.acctform{display:grid;gap:8px}
+.accttabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.accttabs button{border:0;background:var(--e);color:var(--s);font:400 10px var(--display);padding:12px 8px;box-shadow:inset -3px -3px 0 rgba(0,0,0,.3)}
+.accttabs button[aria-pressed=true]{background:var(--y);color:var(--k)}
+.acctdel{margin-top:10px;border-top:3px solid var(--e);padding-top:10px}
+.acctdel summary{cursor:pointer;color:var(--s);font-size:14px}
+.acctdel[open]{display:grid;gap:8px}
+.btn.danger{background:#e04a5f;color:#fff}
+
 .tierlist small{display:block;font:600 14px var(--body);color:var(--y);margin-top:3px}
 .num,.mode span.num{font:400 .6em/1 var(--display);letter-spacing:0;vertical-align:-.04em;opacity:1}
 .xcard{background:var(--e);padding:12px;display:grid;gap:8px}
@@ -509,6 +535,8 @@ body{margin:0}
       </div>
       <div class="lvl">LV <span id="lvl">1</span><div class="xpbar"><i id="xpFill"></i></div><span id="xpTxt" style="color:var(--s);font-size:8px"></span></div>
       <div class="lvl"><span id="rkName">BRONZE</span><div class="xpbar"><i id="rkFill"></i></div><span id="rkTxt" style="color:var(--s);font-size:8px"></span><button class="ib rkinfo" id="bRanks" aria-label="See all ranks">RANKS ⓘ</button></div>
+      <button class="statbar" id="bStats" aria-label="See all your stats"><span><b class="num" id="stG">0</b>GAMES</span><span><b class="num" id="stW">0</b>WINS</span><span><b class="num" id="stR">–</b>WIN RATE</span><span><b class="num" id="stB">–</b>BEST</span><span class="more">ALL STATS ›</span></button>
+      <div class="acctrow" id="acctRow"></div>
       <div hidden><div class="lbl" style="margin-bottom:6px">Palette <span id="palCount"></span></div><div class="pals" id="pals" role="group" aria-label="Pick your palette"></div></div>
     </div>
     <div class="modes">
@@ -565,6 +593,45 @@ body{margin:0}
     <p class="sub">Play Ranked to earn RP. Place high to gain RP, place low to lose some. Each rank takes more RP to reach than the one before.</p>
     <ol class="tierlist" id="tierList"></ol>
     <div class="note" id="tierNote"></div>
+  </div>
+</section>
+<section class="screen dim" id="scrStats" hidden>
+  <div class="panel">
+    <button class="back" data-back>← BACK</button>
+    <h2>YOUR STATS</h2>
+    <div class="statgrid" id="statGrid"></div>
+    <div class="lbl">By mode</div>
+    <ol class="tierlist statmodes" id="statModes"></ol>
+    <div class="note" id="statNote"></div>
+  </div>
+</section>
+<section class="screen dim" id="scrAcct" hidden>
+  <div class="panel">
+    <button class="back" data-back>← BACK</button>
+    <h2 id="acctTitle">ACCOUNT</h2>
+    <div id="acctOut" class="acctform">
+      <div class="accttabs"><button id="acctTabNew" aria-pressed="true">NEW ACCOUNT</button><button id="acctTabIn" aria-pressed="false">LOG IN</button></div>
+      <p class="sub" id="acctLead"></p>
+      <label class="lbl" for="acctName">Username</label>
+      <input type="text" id="acctName" maxlength="16" autocomplete="username" spellcheck="false" autocapitalize="off" autocorrect="off">
+      <label class="lbl" for="acctPass">Password</label>
+      <input type="password" id="acctPass" maxlength="64" autocomplete="new-password">
+      <div class="note" id="acctHint">No email needed. Write your password down somewhere safe: without an email it can't be reset.</div>
+      <div class="joinmsg" id="acctMsg" role="status" aria-live="polite" hidden></div>
+      <div class="row"><button class="btn" id="acctGo">MAKE ACCOUNT</button></div>
+    </div>
+    <div id="acctIn" class="acctform" hidden>
+      <p class="sub" id="acctWho"></p>
+      <div class="note" id="acctSync" role="status" aria-live="polite"></div>
+      <div class="row"><button class="btn ghost" id="acctSyncNow">SYNC NOW</button><button class="btn ghost" id="acctOutBtn">LOG OUT</button></div>
+      <details class="acctdel" id="acctDel"><summary>Delete my account</summary>
+        <p class="sub">This deletes your account and everything saved in it from our server. Your progress on this device stays.</p>
+        <label class="lbl" for="acctDelPass">Type your password to confirm</label>
+        <input type="password" id="acctDelPass" maxlength="64" autocomplete="current-password">
+        <div class="joinmsg" id="acctDelMsg" role="status" aria-live="polite" hidden></div>
+        <div class="row"><button class="btn danger" id="acctDelGo">DELETE MY ACCOUNT</button></div>
+      </details>
+    </div>
   </div>
 </section>
 <section class="screen dim" id="scrPrac" hidden>
@@ -786,7 +853,74 @@ const store = {
 const prof = Object.assign({rp:0, rg:0, rw:0, rpk:0, rlast:'', rpend:null, name:'', xp:0, unl:['pico'], pal:'pico', games:0, wins:0, best:0, bestTheme:'', pracTime:120}, store.get('prof', {}));
 if (!PALS[prof.pal]) prof.pal = 'pico';
 prof.unl = ['pico']; prof.pal = 'pico';
-const saveProf = () => store.set('prof', prof);
+const saveProf = () => { store.set('prof', prof); acctDirty(); };
+// ---------- stats ----------
+// prof.games / prof.wins / prof.best already existed; everything else lives in prof.st, so it syncs with the profile.
+const STAT_NAMES = {classic:'QUICK PLAY & ROOMS', ranked:'RANKED', picasso:'PICASSO', prac:'PRACTICE', daily:'DAILY CHALLENGE', duo:'TEAM BATTLE', cha:'CHARADES'};
+const SOLO_MODES = ['prac', 'daily'];
+function statsOf(){ const s = prof.st && typeof prof.st === 'object' ? prof.st : (prof.st = {}); if (!s.m || typeof s.m !== 'object') s.m = {}; return s; }
+function statRecord(m, place, score, theme){
+  const s = statsOf(), x = s.m[m] || (s.m[m] = {g:0, w:0, b:0}), v = +score, has = score != null && isFinite(v) && v > 0;
+  x.g = (x.g | 0) + 1; if (place === 1) x.w = (x.w | 0) + 1; if (has && v > (x.b || 0)) x.b = Math.round(v * 10) / 10;
+  if (!SOLO_MODES.includes(m)){
+    if (place === 1){ s.cs = (s.cs | 0) + 1; s.bs = Math.max(s.bs | 0, s.cs); } else s.cs = 0;
+    if (place >= 1 && place <= 3) s.pod = (s.pod | 0) + 1;
+    if (has){ s.ss = Math.round(((s.ss || 0) + v) * 10) / 10; s.sn = (s.sn | 0) + 1; if (v > (s.sb || 0)){ s.sb = Math.round(v * 10) / 10; s.sbt = String(theme || ''); } }
+  }
+  const today = dayKey(), y = new Date(); y.setDate(y.getDate() - 1);
+  if (s.dl !== today){ s.dc = s.dl === dayKey(y) ? (s.dc | 0) + 1 : 1; s.db = Math.max(s.db | 0, s.dc); s.dd = (s.dd | 0) + 1; s.dl = today; }
+  if (!s.since) s.since = today;
+  saveProf();
+}
+const statName = m => STAT_NAMES[m] || (typeof XINFO !== 'undefined' && XINFO[m] && XINFO[m].name) || String(m).toUpperCase();
+// ---------- accounts: save progress across devices ----------
+// Username + password (no email). Progress (profile, stats and the Hall of Artworks) is saved on our small server
+// after every change, and loaded on any device you log in on.
+const ACCT_API = 'https://pixel-battle-accounts.pixelbattlegame.workers.dev';
+const acct = Object.assign({name:'', token:'', at:0, err:''}, store.get('acct', {}));
+let acctTimer = 0, acctBusy = false, acctAgain = false, acctPulledAt = 0;
+const acctOn = () => !!(ACCT_API && acct.token);
+const acctSave = () => store.set('acct', {name:acct.name, token:acct.token, at:acct.at});
+async function acctCall(method, path, body){
+  let r;
+  try { r = await fetch(ACCT_API + path, {method, headers:Object.assign({'Content-Type':'application/json'}, acct.token ? {Authorization:'Bearer ' + acct.token} : {}), body:body ? JSON.stringify(body) : undefined}); }
+  catch(e){ const x = new Error("Can't reach the account server right now. Check your internet and try again."); x.code = 'offline'; throw x; }
+  let j = null; try { j = await r.json(); } catch(e){}
+  if (!r.ok){ const x = new Error((j && j.msg) || 'Something went wrong. Try again.'); x.code = j && j.error; x.status = r.status; throw x; }
+  return j || {};
+}
+function acctPack(){ return {v:1, prof, folio:folio()}; }
+function acctDirty(){ if (!acctOn()) return; clearTimeout(acctTimer); acctTimer = setTimeout(acctPush, 2500); }
+async function acctPush(){
+  if (!acctOn()) return; if (acctBusy){ acctAgain = true; return; }
+  acctBusy = true; acct.err = ''; renderAcctRow();
+  try { const j = await acctCall('PUT', '/me', {data:acctPack()}); acct.at = j.updated || Date.now(); }
+  catch(e){ if (e.status === 401) acctLost(); else { acct.err = e.code === 'offline' ? 'offline' : e.message; clearTimeout(acctTimer); acctTimer = setTimeout(acctPush, 60000); } }
+  acctBusy = false; acctSave(); renderAcctRow();
+  if (acctAgain){ acctAgain = false; acctDirty(); }
+}
+// puts what's saved in the account onto this device: the side with more XP keeps its profile; artworks from both are kept
+function acctAdopt(d){
+  if (!d || typeof d !== 'object') return true;
+  const sp = d.prof && typeof d.prof === 'object' ? d.prof : null, mine = (+prof.xp || 0) > (sp ? +sp.xp || 0 : -1);
+  if (sp && !mine){ Object.assign(prof, sp); prof.unl = ['pico']; prof.pal = 'pico'; store.set('prof', prof); }
+  if (Array.isArray(d.folio) && d.folio.length){
+    const list = folio(), have = new Set(list.map(x => x.id || x.e + '|' + x.t)); let added = 0;
+    for (const x of d.folio) if (x && typeof x === 'object' && typeof x.e === 'string' && !have.has(x.id || x.e + '|' + x.t)){ list.push(x); added++; }
+    if (added){ list.sort((a, b) => (+b.d || 0) - (+a.d || 0)); folioSave(list.slice(0, FOLIO_MAX)); try { renderHallCount(); } catch(e){} }
+  }
+  try { refreshMenu(); } catch(e){}
+  return mine;   // true: this device had more progress, so it gets uploaded
+}
+async function acctPull(force){
+  if (!acctOn() || (!force && Date.now() - acctPulledAt < 60000) || appMode !== 'menu') return;
+  acctPulledAt = Date.now();
+  try { const j = await acctCall('GET', '/me'); if (j.name) acct.name = j.name; acct.err = ''; if (acctAdopt(j.data)) acctDirty(); else { acct.at = j.updated || acct.at; acctSave(); } }
+  catch(e){ if (e.status === 401) acctLost(); else acct.err = e.code === 'offline' ? 'offline' : e.message; }
+  renderAcctRow();
+}
+function acctLost(){ acct.token = ''; acct.err = ''; acctSave(); toast('You were logged out of your account. Log in again to keep saving your progress.'); renderAcctRow(); }
+
 function levelOf(xp){ let l = 1, need = 120; while (xp >= need){ xp -= need; l++; need += 40; } return {l, cur:xp, need}; }
 // ---------- keeping it friendly: names, guesses and room codes ----------
 // keeps names, guesses and messages friendly. The word lists are stored scrambled (ROT13) so they don't sit readable in the page.
@@ -2706,7 +2840,7 @@ function edStart(palId, n, only){
 // spectating state (see specOpen); any other screen turns it off
 const SPEC = {on:false, src:null, focus:'', cards:new Map(), keys:'', t:0, back:false, busy:false, art:new Map(), ord:new WeakMap()};
 const VIEWS = ['vTheme', 'vHand', 'vDraw', 'vVote', 'vRes', 'vJudge', 'vXRes', 'vSpec'];
-const SCREENS = ['scrMenu', 'scrModes', 'scrHall', 'scrRanks', 'scrPrac', 'scrQueue', 'scrOnline', 'scrRoom'];
+const SCREENS = ['scrMenu', 'scrModes', 'scrHall', 'scrRanks', 'scrPrac', 'scrQueue', 'scrOnline', 'scrRoom', 'scrStats', 'scrAcct'];
 function showView(id){ if (id !== 'vSpec') SPEC.on = false; for (const v of VIEWS) $(v).hidden = v !== id; if (id) for (const s of SCREENS) $(s).hidden = true; if (id === 'vTheme'){ $('reelLbl').textContent = 'THE THEME IS'; $('reel').hidden = false; $('reelCv').hidden = true; $('reelPal').hidden = true; } }
 function show(id){ SPEC.on = false; for (const s of SCREENS) $(s).hidden = s !== id; if (id) for (const v of VIEWS) $(v).hidden = true; }
 function toast(msg){ const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => t.hidden = true, 2600); }
@@ -2960,7 +3094,7 @@ function afterResults(list, mine, hotKeys){
   if (!ref) return;
   const place = list.indexOf(ref) + 1;
   const gain = 30 + Math.round(ref.avg * 6) + (place === 1 ? 60 : place === 2 ? 35 : place === 3 ? 20 : 0);
-  const before = levelOf(prof.xp); prof.xp += gain; prof.games++; if (place === 1) prof.wins++;
+  const before = levelOf(prof.xp); prof.xp += gain; prof.games++; if (place === 1) prof.wins++; statRecord(RES.kind === 'r' ? 'ranked' : RES.kind === 'p' ? 'picasso' : 'classic', place, ref.avg, lastThemeRes);
   const after = levelOf(prof.xp), unl = [];
   for (let l = before.l + 1; l <= after.l; l++){ const locked = PAL_ORDER.filter(p => !prof.unl.includes(p)); if (locked.length){ const p = locked[Math.floor(Math.random() * locked.length)]; prof.unl.push(p); unl.push(p); } }
   saveProf();
@@ -3048,6 +3182,93 @@ $('bQuick').onclick = () => { auInit(); startLocal({humans:[meHuman()], bots:7, 
 $('bPrac').onclick = () => { auInit(); renderPracSetup(); show('scrPrac'); };
 $('bModes').onclick = () => { auInit(); show('scrModes'); };
 $('bRanks').onclick = () => { auInit(); renderRanks(); show('scrRanks'); };
+// ---------- stats screen + menu bar ----------
+const fmtScore = v => v ? (Math.round(v * 10) / 10).toFixed(1) : '–';
+function renderStatBar(){
+  const s = statsOf(), g = prof.games | 0, w = prof.wins | 0;
+  $('stG').textContent = g; $('stW').textContent = w; $('stR').textContent = g ? Math.round(w / g * 100) + '%' : '–';
+  $('stB').textContent = fmtScore(Math.max(s.sb || 0, prof.best || 0));
+}
+function renderStats(){
+  const s = statsOf(), g = prof.games | 0, w = prof.wins | 0, lv = levelOf(prof.xp), tr = tierOf(prof.rp);
+  const tile = (k, v, sub) => `<div class="stile"><span class="k">${k}</span><b class="num">${esc(String(v))}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
+  $('statGrid').innerHTML = [
+    tile('GAMES', g), tile('WINS', w), tile('WIN RATE', g ? Math.round(w / g * 100) + '%' : '–'), tile('TOP 3', s.pod | 0, 'finishes'),
+    tile('AVG SCORE', s.sn ? fmtScore(s.ss / s.sn) : '–', s.sn ? 'out of 10' : ''), tile('BEST SCORE', fmtScore(s.sb), s.sbt || ''),
+    tile('WIN STREAK', s.cs | 0, `best ${s.bs | 0}`), tile('DAYS IN A ROW', s.dc | 0, `best ${s.db | 0} · ${s.dd | 0} days played`),
+    tile('LEVEL', lv.l, `${prof.xp | 0} XP`), tile('RANK', tr.name, `${prof.rp | 0} RP`),
+    tile('PRACTICE BEST', fmtScore(prof.best), prof.bestTheme || ''), tile('SAVED ART', folio().length, 'in your Hall')
+  ].join('');
+  const modes = Object.entries(s.m || {}).filter(([, x]) => x && x.g).sort((a, b) => b[1].g - a[1].g);
+  $('statModes').innerHTML = modes.length ? modes.map(([m, x]) => { const solo = SOLO_MODES.includes(m);
+    return `<li><i></i><div><b>${esc(statName(m))}</b><small>${x.g} ${solo ? (x.g === 1 ? 'round' : 'rounds') : (x.g === 1 ? 'game' : 'games')}${solo ? '' : ` · ${x.w | 0} ${x.w === 1 ? 'win' : 'wins'}`}</small></div><span>${x.b ? 'BEST ' + fmtScore(x.b) : ''}</span></li>`; }).join('')
+    : '<li class="empty"><div><small>Play any mode and your stats for it show up here.</small></div></li>';
+  $('statNote').innerHTML = (s.since ? `Streaks, scores and modes are counted from ${esc(s.since)}. ` : '') + (acctOn() ? `Saved to your account, <b>${esc(acct.name)}</b>.` : 'Make an account to keep these on every device.');
+}
+function agoText(t){ const m = Math.round((Date.now() - t) / 60000); return !t ? '' : m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; }
+function renderAcctRow(){
+  const el = $('acctRow'); if (!el) return;
+  if (!acctOn()){ el.innerHTML = '<span class="t">Save your progress across devices.</span><button class="ib acctb" id="bAcct">SIGN UP / LOG IN</button>'; }
+  else { const st = acctBusy ? 'Saving…' : acct.err === 'offline' ? "Couldn't reach the server. Will retry." : acct.err ? acct.err : acct.at ? 'Saved ' + agoText(acct.at) : 'Saved';
+    el.innerHTML = `<span class="t">Logged in as <b>${esc(acct.name)}</b> · <span class="${acct.err ? 'warn' : ''}">${esc(st)}</span></span><button class="ib acctb" id="bAcct">ACCOUNT</button>`; }
+  $('bAcct').onclick = () => { auInit(); openAcct(acctOn() ? 'in' : 'new'); };
+  if (!$('scrAcct').hidden) renderAcct();
+}
+let acctTab = 'new';
+function openAcct(tab){ acctTab = tab === 'in' && !acctOn() ? 'login' : tab; $('acctName').value = acctOn() ? '' : ($('acctName').value || (prof.name || '').replace(/[^A-Za-z0-9 _-]/g, '')); $('acctPass').value = ''; acctMsg(''); renderAcct(); show('scrAcct'); }
+function acctMsg(t, bad){ const m = $('acctMsg'); m.hidden = !t; m.textContent = t || ''; m.classList.toggle('bad', !!bad); }
+function renderAcct(){
+  const on = acctOn(); $('acctOut').hidden = on; $('acctIn').hidden = !on;
+  if (on){
+    $('acctTitle').textContent = 'YOUR ACCOUNT';
+    $('acctWho').innerHTML = `Logged in as <b>${esc(acct.name)}</b>. Your level, rank, stats and Hall of Artworks save to your account after every game. Log in with the same username on any device to pick up where you left off.`;
+    $('acctSync').textContent = acctBusy ? 'Saving…' : acct.err === 'offline' ? "Couldn't reach the account server. It keeps trying in the background." : acct.err || (acct.at ? 'Last saved ' + agoText(acct.at) + '.' : 'Saved.');
+    return;
+  }
+  const isNew = acctTab !== 'login';
+  $('acctTitle').textContent = isNew ? 'MAKE AN ACCOUNT' : 'LOG IN';
+  $('acctTabNew').setAttribute('aria-pressed', isNew); $('acctTabIn').setAttribute('aria-pressed', !isNew);
+  $('acctPass').autocomplete = isNew ? 'new-password' : 'current-password';
+  $('acctLead').textContent = isNew ? 'Save your level, rank, stats and Hall of Artworks, and keep them on any device: phone, tablet, computer or the app.' : 'Log in to load your progress onto this device.';
+  $('acctHint').hidden = !isNew;
+  $('acctGo').textContent = isNew ? 'MAKE ACCOUNT' : 'LOG IN';
+}
+async function acctSubmit(){
+  if (acctBusy) return;
+  const isNew = acctTab !== 'login', name = $('acctName').value.trim().replace(/\s+/g, ' '), pass = $('acctPass').value;
+  if (!/^[A-Za-z0-9 _-]{3,16}$/.test(name)) return acctMsg('Usernames are 3 to 16 letters, numbers, spaces, _ or -.', true);
+  if (isNew && isRude(name)) return acctMsg("That username isn't allowed. Pick another one.", true);
+  if (pass.length < 6) return acctMsg('Passwords need at least 6 characters.', true);
+  acctBusy = true; $('acctGo').disabled = true; acctMsg(isNew ? 'Making your account…' : 'Logging in…');
+  try {
+    const j = await acctCall('POST', isNew ? '/signup' : '/login', isNew ? {name, pass, data:acctPack()} : {name, pass});
+    acct.name = j.name || name; acct.token = j.token; acct.at = j.updated || Date.now(); acct.err = ''; acctSave(); acctPulledAt = Date.now();
+    $('acctPass').value = '';
+    acctBusy = false;
+    if (isNew) toast(`Account made! Your progress is saved to ${acct.name}.`);
+    else { const mine = acctAdopt(j.data); toast(mine ? `Logged in! This device had more progress, so it was saved to ${acct.name}.` : `Welcome back, ${acct.name}! Your progress is loaded.`); if (mine) acctDirty(); }
+    SFX.click(); renderAcctRow(); show('scrMenu'); refreshMenu();
+  } catch(e){ acctBusy = false; acctMsg(e.message, true); }
+  $('acctGo').disabled = false;
+}
+$('bStats').onclick = () => { auInit(); renderStats(); show('scrStats'); };
+$('acctTabNew').onclick = () => { acctTab = 'new'; acctMsg(''); renderAcct(); };
+$('acctTabIn').onclick = () => { acctTab = 'login'; acctMsg(''); renderAcct(); };
+$('acctGo').onclick = acctSubmit;
+$('acctPass').addEventListener('keydown', e => { if (e.key === 'Enter') acctSubmit(); });
+$('acctName').addEventListener('keydown', e => { if (e.key === 'Enter') $('acctPass').focus(); });
+$('acctSyncNow').onclick = async () => { clearTimeout(acctTimer); acctPulledAt = 0; await acctPull(true); if (acctOn()) await acctPush(); renderAcct(); };
+$('acctOutBtn').onclick = async () => { const t = acct.token; clearTimeout(acctTimer); if (acctOn()) await acctPush(); acct.token = ''; acct.err = ''; acctSave(); try { await fetch(ACCT_API + '/logout', {method:'POST', headers:{Authorization:'Bearer ' + t}}); } catch(e){} toast('Logged out. Your progress stays on this device too.'); renderAcctRow(); show('scrMenu'); refreshMenu(); };
+$('acctDelGo').onclick = async () => {
+  const m = $('acctDelMsg'), pass = $('acctDelPass').value; m.hidden = false; m.classList.remove('bad');
+  if (!pass){ m.textContent = 'Type your password to confirm.'; m.classList.add('bad'); return; }
+  m.textContent = 'Deleting…';
+  try { await acctCall('POST', '/delete', {pass}); acct.token = ''; acct.name = ''; acct.at = 0; acctSave(); $('acctDelPass').value = ''; m.hidden = true; $('acctDel').open = false; toast('Your account was deleted. Your progress is still on this device.'); renderAcctRow(); show('scrMenu'); refreshMenu(); }
+  catch(e){ m.textContent = e.message; m.classList.add('bad'); }
+};
+setTimeout(() => acctPull(true), 1500);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') acctPull(false); });
+
 // another tab or a finished match may have changed the saved rank points: always show the saved number
 function syncRp(){ const saved = store.get('prof', {}); for (const k of ['rp', 'rg', 'rw', 'rpk', 'rlast', 'rpend']) if (k in saved) prof[k] = saved[k]; prof.rp = Math.max(0, Math.round(+prof.rp || 0)); }
 window.addEventListener('storage', e => { if (e.key === 'pixelbattle.prof' && appMode === 'menu'){ syncRp(); refreshMenu(); } });
@@ -3120,7 +3341,7 @@ $('jRate').onclick = async () => {
   $('jHead').textContent = ai ? `AI JUDGE: “${title}”` : `“${title}”`;
   $('jScore').textContent = `${score} / 10`; $('jText').textContent = `Accuracy: ${acc}%\n${comment}`; if (pracArt){ pracArt.score = score; pracArt.acc = acc; pracArt.mode = 'Practice'; }
   if (score >= 8){ confetti(120); SFX.fanfare(); } else SFX.land();
-  const isBest = score > (prof.best || 0); if (isBest){ prof.best = score; prof.bestTheme = pracArt.theme; }
+  const isBest = score > (prof.best || 0); if (isBest){ prof.best = score; prof.bestTheme = pracArt.theme; } statRecord('prac', 0, score, pracArt.theme);
   // XP
   const gain = 20 + score * 5 + (isBest ? 15 : 0);
   const before = levelOf(prof.xp); prof.xp += gain; const after = levelOf(prof.xp), unl = [];
@@ -3163,7 +3384,7 @@ function dailyRate(){
   if (!blank){ const R = mulberry(dayNum() * 7919 + 13); let sum = 0; for (let j = 0; j < 3; j++) sum += judge(g, R, th); s = Math.round(sum / 3 * 10) / 10; }
   const bv = blank ? {title:'The Void', comment:'A bold statement. Tomorrow, try putting some pixels on it.', acc:0} : botVerdict(g, th, Math.round(s));
   const acc = blank ? 0 : bv.acc, st = (prof.dly && prof.dly.d === dayKey() ? prof.dly.st : 1) | 0 || 1;
-  prof.dly = {d:dayKey(), s, acc, st, th, n:dayNum(), t:bv.title};
+  prof.dly = {d:dayKey(), s, acc, st, th, n:dayNum(), t:bv.title}; if (!blank) statRecord('daily', 0, s, th);
   const gain = 30 + Math.round(s * 5) + Math.min(5, st) * 4;
   const before = levelOf(prof.xp); prof.xp += gain; const after = levelOf(prof.xp); saveProf();
   $('jHead').textContent = `“${bv.title}”`; $('jScore').textContent = `${s.toFixed(1)} / 10`;
@@ -3275,7 +3496,7 @@ $('bModes').onclick = () => { auInit(); renderModes(); show('scrModes'); };
 // ---------- hall of artworks: every drawing you save, kept on this device ----------
 const FOLIO_MAX = 120;
 const folio = () => { const f = store.get('folio', []); return Array.isArray(f) ? f : []; };
-function folioSave(list){
+function folioSave(list){ acctDirty();
   // if the device runs out of room, the oldest artworks make space for the new one
   // an empty hall has to be saved too (the loop below never runs for 0 artworks, so the last one could never be removed)
   if (!list.length){ try { localStorage.setItem('pixelbattle.folio', '[]'); } catch(e){} return 0; }
@@ -3513,6 +3734,7 @@ renderHallCount();
 
 // ---------- menu ----------
 function refreshMenu(){
+  renderStatBar(); renderAcctRow();
   $('nameIn').value = prof.name;
   const lv = levelOf(prof.xp); $('lvl').textContent = lv.l; $('xpFill').style.width = (lv.cur / lv.need * 100) + '%'; $('xpTxt').textContent = `${lv.cur}/${lv.need} XP`;
   $('pals').innerHTML = PAL_ORDER.map(p => { const has = prof.unl.includes(p); return `<button class="palbtn${has ? '' : ' locked'}" data-p="${p}" aria-pressed="${prof.pal === p}" aria-label="${PALS[p].n}${has ? '' : ' (locked)'}"><div class="sw">${PALS[p].c.slice(0, 16).filter((_, i) => i % 2 === 0).map(c => `<i style="background:${c}"></i>`).join('')}</div><small>${PALS[p].n}</small></button>`; }).join('');
@@ -4595,7 +4817,7 @@ function duoResults(S){
   }
   lastDuo = myT >= 0 ? {grid:duoCanvas(S, myT), pal:'pico', theme:S.th, score:sc[myT], place:win < 0 ? 0 : win === myT ? 1 : 2, mode:`${ts}v${ts}`} : null;
   if (win === myT){ confetti(140); SFX.fanfare(); } else SFX.land();
-  xAward(win < 0 ? 45 : win === myT ? 60 : 30, win === myT);
+  xAward(win < 0 ? 45 : win === myT ? 60 : 30, win === myT, {m:'duo', pl:win < 0 ? 0 : win === myT ? 1 : 2, s:myT >= 0 ? sc[myT] : null, t:S.th});
 }
 
 // ---------- charades ----------
@@ -4728,7 +4950,7 @@ function chaResults(S){
   const tied = list.filter(k => (S.sc[k] | 0) === top).length > 1;
   $('xrBody').innerHTML = `<div class="xbanner">${tied ? ((S.sc[XC.me] | 0) === top ? "IT'S A TIE FOR FIRST!" : `${list.filter(k => (S.sc[k] | 0) === top).map(k => esc(xName(S, k))).join(' & ')} TIE FOR FIRST!`) : (S.sc[XC.me] | 0) === top ? 'YOU WIN!' : `${esc(xName(S, list[0]))} WINS!`}</div><ol class="ranks xranks">${list.map((k, i) => `<li class="show${k === XC.me ? ' me' : ''}"><span class="pos">#${i + 1}</span><span class="nm">${esc(xName(S, k))}</span><span class="sc">${S.sc[k] | 0} PTS</span></li>`).join('')}</ol>`;
   if (myPlace === 1){ confetti(140); SFX.fanfare(); } else SFX.land();
-  xAward(20 + (S.sc[XC.me] | 0) * 6, myPlace === 1);
+  xAward(20 + (S.sc[XC.me] | 0) * 6, myPlace === 1, {m:'cha', pl:myPlace});
 }
 
 // ---------- everyone draws at once: blitz, 3-color, copycat, imposter, battle royale ----------
@@ -5282,7 +5504,7 @@ function arenaResults(S){
   const best = arts.slice().sort((a, b) => (b.s || 0) - (a.s || 0))[0];
   lastDuo = best ? {grid:best.g, pal:'pico', theme:best.th, score:best.s, place, mode:I.name.replace(/\b\w+/g, w => w[0] + w.slice(1).toLowerCase())} : null;
   if (place === 1){ confetti(140); SFX.fanfare(); } else SFX.land();
-  xAward(25 + Math.max(0, rk.length - place) * 5 + (place === 1 ? 20 : 0), place === 1);
+  xAward(25 + Math.max(0, rk.length - place) * 5 + (place === 1 ? 20 : 0), place === 1, {m:S.k, pl:place, s:best ? best.s : null, t:best ? best.th : ''});
 }
 
 // ---------- shared screen logic ----------
@@ -5330,8 +5552,8 @@ function xShowRes(S){
   const local = appMode === 'xlocal', host = appMode === 'xhost' && !NET.mm;
   $('xrAgain').hidden = !(local || host); $('xrRoom').hidden = !host; $('xrFind').hidden = !NET.mm; $('xrWait').hidden = !(appMode === 'xclient' && !NET.mm);
 }
-function xAward(gain, win){
-  const before = levelOf(prof.xp); prof.xp += gain; prof.games = (prof.games | 0) + 1; if (win) prof.wins = (prof.wins | 0) + 1; saveProf();
+function xAward(gain, win, info){
+  const before = levelOf(prof.xp); prof.xp += gain; prof.games = (prof.games | 0) + 1; if (win) prof.wins = (prof.wins | 0) + 1; if (info) statRecord(info.m, info.pl, info.s, info.t); saveProf();
   const after = levelOf(prof.xp); $('xrLvl').textContent = after.l; $('xrGain').textContent = `+${gain} XP`; $('xrXpBar').style.width = (after.cur / after.need * 100) + '%';
   if (after.l > before.l) setTimeout(() => SFX.unlock(), 500);
 }
