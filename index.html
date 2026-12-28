@@ -613,9 +613,9 @@ body{margin:0}
       <div class="accttabs"><button id="acctTabNew" aria-pressed="true">NEW ACCOUNT</button><button id="acctTabIn" aria-pressed="false">LOG IN</button></div>
       <p class="sub" id="acctLead"></p>
       <label class="lbl" for="acctName">Username</label>
-      <input type="text" id="acctName" maxlength="16" autocomplete="username" spellcheck="false" autocapitalize="off" autocorrect="off">
+      <input type="text" id="acctName" name="pb-acct-user" maxlength="16" autocomplete="off" readonly spellcheck="false" autocapitalize="off" autocorrect="off">
       <label class="lbl" for="acctPass">Password</label>
-      <input type="password" id="acctPass" maxlength="64" autocomplete="new-password">
+      <input type="password" id="acctPass" name="pb-acct-key" maxlength="64" autocomplete="new-password" readonly>
       <div class="note" id="acctHint">No email needed. Write your password down somewhere safe: without an email it can't be reset.</div>
       <div class="joinmsg" id="acctMsg" role="status" aria-live="polite" hidden></div>
       <div class="row"><button class="btn" id="acctGo">MAKE ACCOUNT</button></div>
@@ -627,7 +627,7 @@ body{margin:0}
       <details class="acctdel" id="acctDel"><summary>Delete my account</summary>
         <p class="sub">This deletes your account and everything saved in it from our server. Your progress on this device stays.</p>
         <label class="lbl" for="acctDelPass">Type your password to confirm</label>
-        <input type="password" id="acctDelPass" maxlength="64" autocomplete="current-password">
+        <input type="password" id="acctDelPass" name="pb-del-key" maxlength="64" autocomplete="new-password" readonly>
         <div class="joinmsg" id="acctDelMsg" role="status" aria-live="polite" hidden></div>
         <div class="row"><button class="btn danger" id="acctDelGo">DELETE MY ACCOUNT</button></div>
       </details>
@@ -3216,7 +3216,7 @@ function renderAcctRow(){
   if (!$('scrAcct').hidden) renderAcct();
 }
 let acctTab = 'new';
-function openAcct(tab){ acctTab = tab === 'in' && !acctOn() ? 'login' : tab; $('acctName').value = ''; $('acctPass').value = ''; acctMsg(''); renderAcct(); show('scrAcct'); }
+function openAcct(tab){ acctTab = tab === 'in' && !acctOn() ? 'login' : tab; $('acctName').value = ''; $('acctPass').value = ''; $('acctDelPass').value = ''; ['acctName', 'acctPass', 'acctDelPass'].forEach(i => $(i).setAttribute('readonly', '')); acctMsg(''); renderAcct(); show('scrAcct'); }
 function acctMsg(t, bad){ const m = $('acctMsg'); m.hidden = !t; m.textContent = t || ''; m.classList.toggle('bad', !!bad); }
 function renderAcct(){
   const on = acctOn(); $('acctOut').hidden = on; $('acctIn').hidden = !on;
@@ -3229,7 +3229,7 @@ function renderAcct(){
   const isNew = acctTab !== 'login';
   $('acctTitle').textContent = isNew ? 'MAKE AN ACCOUNT' : 'LOG IN';
   $('acctTabNew').setAttribute('aria-pressed', isNew); $('acctTabIn').setAttribute('aria-pressed', !isNew);
-  $('acctPass').autocomplete = isNew ? 'new-password' : 'current-password';
+  $('acctPass').autocomplete = 'new-password';
   $('acctLead').textContent = isNew ? 'Save your level, rank, stats and Hall of Artworks, and keep them on any device: phone, tablet, computer or the app. Your username is only for logging in. Your in-game name stays separate, and you can change it any time.' : 'Log in to load your progress onto this device.';
   $('acctHint').hidden = !isNew;
   $('acctGo').textContent = isNew ? 'MAKE ACCOUNT' : 'LOG IN';
@@ -3252,6 +3252,9 @@ async function acctSubmit(){
   } catch(e){ acctBusy = false; acctMsg(e.message, true); }
   $('acctGo').disabled = false;
 }
+// the boxes start empty: browsers don't autofill a read-only box, so they only become typeable when you tap or tab into them
+['acctName', 'acctPass', 'acctDelPass'].forEach(id => { const el = $(id), open = () => el.removeAttribute('readonly');
+  el.addEventListener('pointerdown', open); el.addEventListener('focus', open); el.addEventListener('blur', () => { if (!el.value) el.setAttribute('readonly', ''); }); });
 $('bStats').onclick = () => { auInit(); renderStats(); show('scrStats'); };
 $('acctTabNew').onclick = () => { acctTab = 'new'; acctMsg(''); renderAcct(); };
 $('acctTabIn').onclick = () => { acctTab = 'login'; acctMsg(''); renderAcct(); };
