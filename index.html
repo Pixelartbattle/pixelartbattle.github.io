@@ -100,6 +100,26 @@ input[type=text],input[type=password]{width:100%;min-width:0;background:var(--e)
 .tierlist b{font:400 11px var(--display)}
 .tierlist span{font:400 10px var(--display);color:var(--s)}
 .tierlist li.me{border-color:var(--y)}
+/* report / block */
+.pod,#ranks li,.acard{position:relative}
+.pflag{position:absolute;top:4px;right:4px;z-index:2;width:30px;height:30px;border:0;border-radius:0;background:rgba(26,28,44,.85);color:var(--s);font:16px/1 system-ui,sans-serif;cursor:pointer;display:grid;place-items:center}
+.pflag:hover,.pflag:focus-visible{color:var(--y);outline:2px solid var(--y)}
+#ranks li .pflag{position:static;flex:none;margin-left:6px}
+.vflag{border:0;background:none;color:var(--s);font:400 8px var(--display);padding:8px 6px;cursor:pointer}
+.vflag:hover,.vflag:focus-visible{color:var(--y)}
+.pmenu{position:fixed;inset:0;z-index:60;background:rgba(10,10,20,.72);display:grid;place-items:center;padding:16px}
+.pmenu[hidden]{display:none}
+.pmbox{width:min(420px,100%);background:var(--k);border:4px solid var(--e);box-shadow:8px 8px 0 rgba(0,0,0,.5);padding:18px;display:grid;gap:10px;max-height:calc(100vh - 32px);overflow:auto}
+.pmbox h3{margin:0;font:400 14px/1.3 var(--display);color:var(--y);overflow-wrap:anywhere}
+.pmbtns{display:grid;gap:8px}
+.pmbtns .btn{width:100%}
+.rlist{margin:0;padding-left:20px;display:grid;gap:6px;font-size:16px;color:var(--w)}
+.pmbox .note a{color:var(--y)}
+.blklist li{grid-template-columns:minmax(0,1fr) auto}
+.blklist li.empty{grid-template-columns:minmax(0,1fr)}
+.blklist small{color:var(--s);font-weight:400}
+.flink{border:0;background:none;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;padding:0;margin-right:10px}
+
 /* stats bar on the menu, stats page, account screen */
 .statbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:6px;align-items:center;width:100%;border:0;background:var(--e);color:var(--w);padding:8px 10px;margin-top:2px;box-shadow:inset -3px -3px 0 rgba(0,0,0,.3);text-align:left;cursor:pointer}
 .statbar span{display:grid;gap:3px;font:400 7px var(--display);color:var(--s);min-width:0}
@@ -554,7 +574,7 @@ body{margin:0}
       <div><b>3 VOTE</b>Rate every drawing 1–10.</div>
       <div><b>4 WIN</b>Highest average wins. Or practice solo for a score.</div>
     </div>
-    <div class="foot"><a href="about.html">How to play</a><a href="privacy.html">Privacy</a><span id="netDot"><span class="dot off"></span>Connecting to online…</span></div>
+    <div class="foot"><a href="about.html">How to play</a><a href="privacy.html">Privacy</a><button type="button" class="flink" id="bBlocked">Blocked players</button><span id="netDot"><span class="dot off"></span>Connecting to online…</span></div>
   </div>
 </section>
 
@@ -634,6 +654,42 @@ body{margin:0}
     </div>
   </div>
 </section>
+<section class="screen dim" id="scrBlocked" hidden>
+  <div class="panel">
+    <button class="back" data-back>← BACK</button>
+    <h2>BLOCKED PLAYERS</h2>
+    <p class="sub">You don't see these players' names or drawings. Unblock someone to see them again.</p>
+    <ol class="tierlist blklist" id="blkList"></ol>
+    <div class="note">To block or report someone, tap the ⚑ next to their drawing in the results. Reports go to the Pixel Battle team, who can ban players who break the rules.</div>
+  </div>
+</section>
+<div class="pmenu" id="pMenu" hidden role="dialog" aria-modal="true" aria-labelledby="pmTitle">
+  <div class="pmbox">
+    <h3 id="pmTitle">PLAYER</h3>
+    <p class="sub">Report this player if their drawing or name breaks the rules. Block them and you won't see their name or drawings again.</p>
+    <div class="pmbtns">
+      <button class="btn" id="pmRepArt">REPORT DRAWING</button>
+      <button class="btn" id="pmRepName">REPORT NAME</button>
+      <button class="btn danger" id="pmBlock">BLOCK PLAYER</button>
+      <button class="btn ghost" id="pmClose">CANCEL</button>
+    </div>
+    <div class="joinmsg" id="pmMsg" role="status" aria-live="polite" hidden></div>
+  </div>
+</div>
+<div class="pmenu rules" id="rulesBox" hidden role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+  <div class="pmbox">
+    <h3 id="rulesTitle">BEFORE YOU PLAY</h3>
+    <p class="sub">Other players see your name and your drawings, so keep it friendly:</p>
+    <ul class="rlist">
+      <li>No rude, mean, scary or grown-up drawings or names.</li>
+      <li>No personal info in your name: no full real name, school, address or phone number.</li>
+      <li>Be a good sport. Don't spam, troll or ruin games on purpose.</li>
+    </ul>
+    <p class="sub">Players who break the rules can be reported, blocked and banned. Tap the ⚑ next to any player's drawing to report or block them.</p>
+    <div class="pmbtns"><button class="btn" id="rulesOk">I AGREE, LET'S DRAW</button></div>
+    <p class="note">See our <a href="https://pixelbattlegame.com/privacy.html" target="_blank" rel="noopener">privacy policy</a>.</p>
+  </div>
+</div>
 <section class="screen dim" id="scrPrac" hidden>
   <div class="panel">
     <button class="back" data-back>← BACK</button>
@@ -761,7 +817,7 @@ body{margin:0}
   </header>
   <div class="stage">
     <div class="frame"><canvas id="vc" class="px" width="512" height="512" aria-label="Drawing being voted on"></canvas></div>
-    <div class="by" id="vBy">ARTIST: ???</div>
+    <div class="by" id="vBy">ARTIST: ???</div><button type="button" class="vflag" id="vFlag" hidden>⚑ REPORT OR BLOCK</button>
   </div>
   <div class="votes" id="vRows"></div>
 </section>
@@ -921,6 +977,44 @@ async function acctPull(force){
   renderAcctRow();
 }
 function acctLost(){ acct.token = ''; acct.err = ''; acctSave(); toast('You were logged out of your account. Log in again to keep saving your progress.'); renderAcctRow(); }
+// ---------- safety: report and block players ----------
+// Other players' names and drawings are the only things players see from each other (no chat). Any player can be
+// reported (sent to our server for review) or blocked (their name and drawings are hidden on this device from then on).
+// Players banned on the server are hidden for everyone. A random device ID lets a block or ban follow someone even if they rename.
+const MY_DID = (() => { let d = store.get('did', ''); if (!/^[0-9a-f]{16}$/.test(d)){ d = [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join(''); store.set('did', d); } return d; })();
+let BLOCKED = (store.get('blocked', []) || []).filter(b => b && (b.did || b.nm)), BANS = (store.get('bans', []) || []).filter(b => b && (b.did || b.nm));
+const PEER_SEEN = new Map();   // relay peer id -> {did, nm}, from what each player sends about themselves
+const BLOCK_NM = 'Blocked player', DEFAULT_NM = /^(artist|player)( \d+)?$|^you$|^blocked player$/i;
+const normNm = n => String(n || '').trim().toLowerCase();
+const peerOfKey = key => { key = String(key || ''); return key.startsWith('p:') ? key.slice(2) : ''; };
+// who a player is: what their device last sent us (any room or lobby we're in)
+function peerInfo(peer){
+  if (!peer) return null; const seen = PEER_SEEN.get(peer); if (seen) return seen;
+  try { const all = [].concat(NET.named ? NET.named.peers() : [], NET.lobbyPeers || []); const q = all.find(x => x && x.peer === peer); if (q && q.presence) return {did:typeof q.presence.did === 'string' ? q.presence.did : '', nm:q.presence.nm}; } catch(e){}
+  return null;
+}
+function isBlocked(key, nm){
+  if (!BLOCKED.length && !BANS.length) return false;
+  const info = peerInfo(peerOfKey(key)), did = info && info.did, n = normNm(nm || (info && info.nm)), byName = n && !DEFAULT_NM.test(n);
+  const hit = b => (did && b.did && b.did === did) || (byName && b.nm && normNm(b.nm) === n);
+  return BLOCKED.some(hit) || BANS.some(hit);
+}
+const pNm = p => { const n = cleanName(p.presence && p.presence.nm); return !p.sameTab && isBlocked('p:' + p.peer, n) ? BLOCK_NM : n; };
+function blockPlayer(key, nm){
+  const info = peerInfo(peerOfKey(key)) || {}, name = cleanName(nm || info.nm || '') || '';
+  BLOCKED = BLOCKED.filter(b => !(info.did && b.did === info.did));
+  BLOCKED.unshift({did:info.did || '', nm:DEFAULT_NM.test(name) ? '' : name, label:name || 'Player', t:Date.now()});
+  BLOCKED = BLOCKED.slice(0, 300); store.set('blocked', BLOCKED);
+}
+async function sendReport(r){
+  try { const res = await fetch(ACCT_API + '/report', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(Object.assign({by:MY_DID}, r))}); return res.ok; }
+  catch(e){ return false; }
+}
+async function loadBans(){
+  try { const j = await fetch(ACCT_API + '/bans').then(r => r.ok ? r.json() : null); if (j && Array.isArray(j.bans)){ BANS = j.bans.filter(b => b && (b.did || b.nm)).slice(0, 2000); store.set('bans', BANS); } } catch(e){}
+}
+const artCode = g => { try { let s = ''; for (let i = 0; i < g.length; i++) s += String.fromCharCode(g[i] & 31); return btoa(s); } catch(e){ return ''; } };
+
 
 function levelOf(xp){ let l = 1, need = 120; while (xp >= need){ xp -= need; l++; need += 40; } return {l, cur:xp, need}; }
 // ---------- keeping it friendly: names, guesses and room codes ----------
@@ -2841,7 +2935,7 @@ function edStart(palId, n, only){
 // spectating state (see specOpen); any other screen turns it off
 const SPEC = {on:false, src:null, focus:'', cards:new Map(), keys:'', t:0, back:false, busy:false, art:new Map(), ord:new WeakMap()};
 const VIEWS = ['vTheme', 'vHand', 'vDraw', 'vVote', 'vRes', 'vJudge', 'vXRes', 'vSpec'];
-const SCREENS = ['scrMenu', 'scrModes', 'scrHall', 'scrRanks', 'scrPrac', 'scrQueue', 'scrOnline', 'scrRoom', 'scrStats', 'scrAcct'];
+const SCREENS = ['scrMenu', 'scrModes', 'scrHall', 'scrRanks', 'scrPrac', 'scrQueue', 'scrOnline', 'scrRoom', 'scrStats', 'scrAcct', 'scrBlocked'];
 function showView(id){ if (id !== 'vSpec') SPEC.on = false; for (const v of VIEWS) $(v).hidden = v !== id; if (id) for (const s of SCREENS) $(s).hidden = true; if (id === 'vTheme'){ $('reelLbl').textContent = 'THE THEME IS'; $('reel').hidden = false; $('reelCv').hidden = true; $('reelPal').hidden = true; } }
 function show(id){ SPEC.on = false; for (const s of SCREENS) $(s).hidden = s !== id; if (id) for (const v of VIEWS) $(v).hidden = true; }
 function toast(msg){ const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => t.hidden = true, 2600); }
@@ -2941,13 +3035,16 @@ let voteSlots = [];
 function showVote(){
   const pi = GS.order[GS.vi], art = GS.players[pi];
   const eligible = GS.players.filter((p, i) => p.kind === 'local' && i !== pi);
-  renderVoteStage({grid:art.grid, pal:art.pal, idx:GS.vi, total:GS.order.length, theme:GS.theme, people:GS.peopleOnly, bots:GS.botsJudge, ranked:GS.rankMix,
+  renderVoteStage({key:art.key, nm:art.nm, grid:art.grid, pal:art.pal, idx:GS.vi, total:GS.order.length, theme:GS.theme, people:GS.peopleOnly, bots:GS.botsJudge, ranked:GS.rankMix,
     rows:GS.hot ? GS.players.filter(p => p.kind === 'local').map(p => ({key:p.key, label:p.nm, own:GS.players.indexOf(p) === pi, val:GS.votes[GS.vi].get(p.key)})) :
       (eligible.length ? [{key:eligible[0].key, label:'', own:false, val:GS.votes[GS.vi].get(eligible[0].key)}] : [{key:'me', own:true}])});
 }
+let voteArtKey = '', voteArtNm = '', voteArtGrid = null;
 function renderVoteStage(o){
-  showView('vVote'); drawGrid($('vc'), o.grid, o.pal);
-  $('vTheme2').textContent = o.theme; $('vNum').textContent = `DRAWING ${o.idx + 1} / ${o.total}${o.people ? ' · PLAYERS JUDGE' : o.bots ? ' · BOT JUDGES' : o.ranked ? ' · RANKED' : ''}`; $('vBy').textContent = 'ARTIST: ???';
+  showView('vVote'); const _own = (o.rows || []).some(r => r.own) && !(o.rows || []).some(r => !r.own), _blk = !_own && o.key && isBlocked(o.key, o.nm);
+  voteArtKey = !_own && String(o.key || '').startsWith('p:') ? o.key : ''; voteArtNm = o.nm || ''; voteArtGrid = o.grid;
+  drawGrid($('vc'), _blk ? blankArt(o.grid && o.grid.length > 1024) : o.grid, o.pal);
+  $('vTheme2').textContent = o.theme; $('vNum').textContent = `DRAWING ${o.idx + 1} / ${o.total}${o.people ? ' · PLAYERS JUDGE' : o.bots ? ' · BOT JUDGES' : o.ranked ? ' · RANKED' : ''}`; $('vBy').textContent = _blk ? 'HIDDEN: YOU BLOCKED THIS PLAYER' : 'ARTIST: ???'; $('vFlag').hidden = !voteArtKey || _blk;
   voteSlots = [];
   $('vRows').innerHTML = '';
   if (o.bots){ const d = document.createElement('div'); d.className = 'mine judgetag'; d.textContent = "IT'S A 1V1, SO THE BOT JUDGES PICK THE WINNER. NO VOTING, JUST WATCH!"; $('vRows').appendChild(d); return; }
@@ -3049,7 +3146,8 @@ function showResults(list, theme, hotKeys){
   showView('vRes'); musicStop();
   $('rTitle').textContent = 'THEME: ' + theme;
   $('podium').innerHTML = ''; $('ranks').innerHTML = ''; $('rBtns').hidden = true; $('rXpBox').hidden = true; $('criticBox').innerHTML = ''; $('rWait').hidden = true;
-  const rev = list.map((r, i) => ({...r, place:i + 1})).reverse();
+  const rev = list.map((r, i) => { const other = !r.mine && String(r.key || '').startsWith('p:'), b = other && isBlocked(r.key, r.nm); return {...r, place:i + 1, other, blk:b, rawNm:r.nm, rawGrid:r.grid, nm:b ? BLOCK_NM : r.nm, grid:b ? blankArt(r.grid && r.grid.length > 1024) : r.grid}; }).reverse();
+  const tagP = (el, r) => { if (!r.other) return; el.dataset.pkey = r.key; el.dataset.pnm = r.rawNm || ''; el.dataset.big = r.rawGrid && r.rawGrid.length > 1024 ? 1 : 0; if (!r.blk) el.appendChild(flagBtn({key:r.key, nm:r.rawNm, grid:r.rawGrid, theme, mode:RES.kind})); };
   let t = 600;
   SFX.roll();
   rev.forEach((r, k) => {
@@ -3058,7 +3156,7 @@ function showResults(list, theme, hotKeys){
         const d = document.createElement('div'); d.className = `pod p${r.place}`;
         const c = smallCanvas(r.grid, r.pal, 160); d.appendChild(c);
         d.insertAdjacentHTML('beforeend', `<div class="place">${['', '1ST', '2ND', '3RD'][r.place]}</div><div class="nm" style="color:${r.mine ? 'var(--y)' : 'var(--w)'}"></div><div class="sc">${r.n ? r.avg.toFixed(1) + ' / 10' : 'NO VOTES'}</div>`);
-        d.querySelector('.nm').textContent = r.nm + (r.mine ? ' (you)' : '');
+        d.querySelector('.nm').textContent = r.nm + (r.mine ? ' (you)' : ''); tagP(d, r);
         $('podium').appendChild(d); requestAnimationFrame(() => d.classList.add('show'));
         if (r.place === 1){ SFX.fanfare(); confetti(140); } else SFX.reveal(rev.length - k);
       } else {
@@ -3066,7 +3164,7 @@ function showResults(list, theme, hotKeys){
         li.appendChild(Object.assign(document.createElement('span'), {className:'pos', textContent:'#' + r.place}));
         li.appendChild(smallCanvas(r.grid, r.pal, 48));
         const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = r.nm + (r.mine ? ' (you)' : ''); li.appendChild(nm);
-        const sc = document.createElement('span'); sc.className = 'sc'; sc.innerHTML = r.n ? `${r.avg.toFixed(1)}<small>${r.n} vote${r.n === 1 ? '' : 's'}</small>` : '–<small>no votes</small>'; li.appendChild(sc);
+        const sc = document.createElement('span'); sc.className = 'sc'; sc.innerHTML = r.n ? `${r.avg.toFixed(1)}<small>${r.n} vote${r.n === 1 ? '' : 's'}</small>` : '–<small>no votes</small>'; li.appendChild(sc); tagP(li, r);
         $('ranks').prepend(li); requestAnimationFrame(() => li.classList.add('show')); SFX.reveal(rev.length - k);
       }
     }, t));
@@ -3183,6 +3281,59 @@ $('bQuick').onclick = () => { auInit(); startLocal({humans:[meHuman()], bots:7, 
 $('bPrac').onclick = () => { auInit(); renderPracSetup(); show('scrPrac'); };
 $('bModes').onclick = () => { auInit(); show('scrModes'); };
 $('bRanks').onclick = () => { auInit(); renderRanks(); show('scrRanks'); };
+// ---------- report / block menu, blocked-players screen, rules ----------
+let PM = null;
+// a small flag button on another player's drawing in the results; opens the report / block menu
+function flagBtn(o){
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'pflag'; b.textContent = '⚑';
+  b.setAttribute('aria-label', 'Report or block ' + (cleanName(o.nm) || 'this player'));
+  b.onclick = e => { e.stopPropagation(); e.preventDefault(); auInit(); openPlayerMenu(o); };
+  return b;
+}
+function openPlayerMenu(o){
+  PM = o; const blk = isBlocked(o.key, o.nm);
+  $('pmTitle').textContent = UP(cleanName(o.nm) || 'Player'); $('pmMsg').hidden = true;
+  $('pmRepArt').hidden = !o.grid; $('pmRepArt').disabled = $('pmRepName').disabled = false;
+  $('pmBlock').disabled = blk; $('pmBlock').textContent = blk ? 'ALREADY BLOCKED' : 'BLOCK PLAYER';
+  $('pMenu').hidden = false; $('pmClose').focus();
+}
+function closePlayerMenu(){ $('pMenu').hidden = true; PM = null; }
+async function pmReport(what){
+  if (!PM) return; const o = PM, info = peerInfo(peerOfKey(o.key)) || {}, m = $('pmMsg');
+  $('pmRepArt').disabled = $('pmRepName').disabled = true; m.hidden = false; m.classList.remove('bad'); m.textContent = 'Sending report…';
+  const ok = await sendReport({what, nm:String(o.nm || '').slice(0, 40), did:info.did || '', mode:String(o.mode || ''), theme:String(o.theme || '').slice(0, 40), art:what === 'drawing' && o.grid ? artCode(o.grid) : ''});
+  if (PM !== o) return;
+  m.textContent = ok ? 'Thanks, your report was sent and will be reviewed. You can also block this player.' : "Couldn't send the report right now (no internet?). You can still block this player.";
+  m.classList.toggle('bad', !ok);
+}
+// hide a just-blocked player on the screen that's showing right now
+function hideBlockedNow(){
+  document.querySelectorAll('[data-pkey]').forEach(el => {
+    if (!isBlocked(el.dataset.pkey, el.dataset.pnm)) return;
+    const n = el.querySelector('.nm, b'); if (n) n.textContent = BLOCK_NM;
+    const c = el.querySelector('canvas'); if (c){ const big = (+el.dataset.big) === 1, nc = smallCanvas(blankArt(big), 'pico', c.width || 128); nc.className = c.className; c.replaceWith(nc); }
+    const f = el.querySelector('.pflag'); if (f) f.remove();
+  });
+  if (voteArtKey && isBlocked(voteArtKey)){ drawGrid($('vc'), blankArt(false), 'pico'); $('vBy').textContent = 'HIDDEN: YOU BLOCKED THIS PLAYER'; $('vFlag').hidden = true; }
+}
+$('pmRepArt').onclick = () => pmReport('drawing');
+$('pmRepName').onclick = () => pmReport('name');
+$('pmBlock').onclick = () => { if (!PM) return; const n = cleanName(PM.nm) || 'this player'; blockPlayer(PM.key, PM.nm); closePlayerMenu(); hideBlockedNow(); toast(`Blocked. You won't see ${n}'s name or drawings anymore. Unblock any time from Blocked players on the menu.`); };
+$('pmClose').onclick = closePlayerMenu;
+$('pMenu').addEventListener('click', e => { if (e.target === $('pMenu')) closePlayerMenu(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('pMenu').hidden) closePlayerMenu(); });
+$('vFlag').onclick = () => { if (voteArtKey) openPlayerMenu({key:voteArtKey, nm:voteArtNm, grid:voteArtGrid, theme:$('vTheme2').textContent, mode:'vote'}); };
+function renderBlocked(){
+  $('blkList').innerHTML = BLOCKED.length ? BLOCKED.map((b, i) => `<li><div><b>${esc(b.label || b.nm || 'Player')}</b><small>blocked ${esc(new Date(b.t || Date.now()).toLocaleDateString())}</small></div><button class="ib" data-unblock="${i}">UNBLOCK</button></li>`).join('')
+    : '<li class="empty"><div><small>You haven\'t blocked anyone. Tap the ⚑ next to a player\'s drawing in the results to report or block them.</small></div></li>';
+  $('blkList').querySelectorAll('[data-unblock]').forEach(btn => btn.onclick = () => { BLOCKED.splice(+btn.dataset.unblock, 1); store.set('blocked', BLOCKED); renderBlocked(); toast('Unblocked.'); });
+}
+$('bBlocked').onclick = () => { auInit(); renderBlocked(); show('scrBlocked'); };
+// rules: shown once, before the first game
+if (!store.get('rulesOK', false)){ $('rulesBox').hidden = false; $('rulesOk').focus(); }
+$('rulesOk').onclick = () => { store.set('rulesOK', Date.now()); $('rulesBox').hidden = true; auInit(); };
+setTimeout(loadBans, 2000);
+
 // ---------- stats screen + menu bar ----------
 const fmtScore = v => v ? (Math.round(v * 10) / 10).toFixed(1) : '–';
 function renderStatBar(){
@@ -3908,7 +4059,7 @@ function relayJoin(name, opt = {}){
       const next = new Map();
       // only players whose online flag is up (or who dropped a few seconds ago and may be back) are listed
       per.forEach((m, i) => m.forEach((e, id) => { const w = RL.watch[i].get(id); if (!w || !(w.on || w.offT)) return; const cur = next.get(id); if (!cur || e.s > cur.s) next.set(id, {peer:id, p:e.p, s:e.s, at:e.at}); }));
-      for (const [id, e] of next){ let d = null; drs.forEach(m => { const x = m.get(id); if (x && (!d || x.s > d.s)) d = x; }); e.presence = d ? Object.assign({}, e.p, {dr:d.v}) : e.p; e.k = e.s + '|' + (d ? d.s : 0); }
+      for (const [id, e] of next){ let d = null; drs.forEach(m => { const x = m.get(id); if (x && (!d || x.s > d.s)) d = x; }); e.presence = d ? Object.assign({}, e.p, {dr:d.v}) : e.p; e.k = e.s + '|' + (d ? d.s : 0); if (e.p) PEER_SEEN.set(id, {did:typeof e.p.did === 'string' ? e.p.did.slice(0, 32) : '', nm:e.p.nm}); }
       for (const [id, e] of next){ const old = merged.get(id); if (!old) pend.joined.push(e); else if (old.k !== e.k) pend.updated.push(e); }
       for (const [id, e] of merged) if (!next.has(id)) pend.left.push(e);
       merged = next; notify();
@@ -3978,7 +4129,7 @@ function relayJoin(name, opt = {}){
     const room = {
       presence: async patch => {
         if (!alive) return;
-        const np = Object.assign({}, mine);
+        const np = Object.assign({}, mine, {did:MY_DID});
         for (const k in patch){ if (patch[k] === null || patch[k] === undefined) delete np[k]; else np[k] = patch[k]; }
         const txt = JSON.stringify(np);
         if (txt.length > 4096) throw {code:'invalid_argument', message:'presence too large'};
@@ -4048,7 +4199,7 @@ function renderOpenRooms(){
   const list = NET.lobbyPeers.filter(p => !p.isMe && p.presence && p.presence.open && typeof p.presence.open.c === 'string' && p.presence.open.v === GAME_V);
   if (!list.length){ $('openList').innerHTML = '<div class="note">No open rooms yet. Start one and send the code.</div>'; return; }
   $('openList').innerHTML = '';
-  list.slice(0, 8).forEach(p => { const o = p.presence.open, b = document.createElement('button'); b.className = 'optbtn'; b.innerHTML = '<div><b></b><span></span></div><span class="pill"></span>'; b.querySelector('b').textContent = `${UP(cleanName(p.presence.nm) || 'Someone')}'S ROOM`; b.querySelector('div span').textContent = `Code ${String(o.c).slice(0, 4).toUpperCase()} · ${o.g ? 'battle in progress' : 'waiting to start'}`; b.querySelector('.pill').textContent = `${clamp(o.n | 0, 1, 12)}/${clamp(o.m | 0, 2, 12)}`; b.onclick = () => joinRoom(String(o.c)); $('openList').appendChild(b); });
+  list.slice(0, 8).forEach(p => { const o = p.presence.open, _blk = 0, b = document.createElement('button'); b.className = 'optbtn'; b.innerHTML = '<div><b></b><span></span></div><span class="pill"></span>'; b.querySelector('b').textContent = `${UP(pNm(p) || 'Someone')}'S ROOM`; b.querySelector('div span').textContent = `Code ${String(o.c).slice(0, 4).toUpperCase()} · ${o.g ? 'battle in progress' : 'waiting to start'}`; b.querySelector('.pill').textContent = `${clamp(o.n | 0, 1, 12)}/${clamp(o.m | 0, 2, 12)}`; b.onclick = () => joinRoom(String(o.c)); $('openList').appendChild(b); });
 }
 const CODE_CH = 'BCDFGHJKLMNPQRSTVWXZ';
 const genCode = () => { for (;;){ const c = Array.from({length:4}, () => CODE_CH[Math.floor(Math.random() * CODE_CH.length)]).join(''); if (!isRude(c)) return c; } };
@@ -4090,7 +4241,7 @@ function renderRoom(){
   const h = NET.host ? null : findHost(), cfg = NET.host ? NET.cfg : (h && h.presence.cfg) || NET.cfg;
   const hum = roomHumans();
   $('roomMode').textContent = (cfg.max === 2 ? 'Duel room · 2 artists' : `Party room · up to ${cfg.max}`) + ` · ${fmt(cfg.time || 120)} to draw · ${hum.length > 2 ? 'players judge each other' : hum.length + (NET.host ? NET.cfg.bots : (+cfg.bots | 0)) === 2 ? '1v1: bot judges pick the winner' : hum.length === 2 ? 'bot judges score everyone' : 'bot judges help score'}`; $('roomPlayers').innerHTML = '';
-  hum.forEach((p, i) => { const li = document.createElement('li'); li.innerHTML = '<i></i><span></span><small></small>'; li.querySelector('i').style.background = ['#ff77a8', '#41a6f6', '#ffcd75', '#a7f070', '#73eff7', '#ef7d57', '#c58bff', '#f4f4f4'][i % 8]; li.querySelector('span').textContent = cleanName(p.presence.nm) || 'Someone'; li.querySelector('small').textContent = [p.presence.host === 1 ? 'HOST' : '', p.sameTab ? 'YOU' : '', i >= cfg.max ? 'NEXT GAME' : ''].filter(Boolean).join(' · ');
+  hum.forEach((p, i) => { const li = document.createElement('li'); li.innerHTML = '<i></i><span></span><small></small>'; li.querySelector('i').style.background = ['#ff77a8', '#41a6f6', '#ffcd75', '#a7f070', '#73eff7', '#ef7d57', '#c58bff', '#f4f4f4'][i % 8]; li.querySelector('span').textContent = pNm(p) || 'Someone'; li.querySelector('small').textContent = [p.presence.host === 1 ? 'HOST' : '', p.sameTab ? 'YOU' : '', i >= cfg.max ? 'NEXT GAME' : ''].filter(Boolean).join(' · ');
     if (NET.host && !p.sameTab){ const k = document.createElement('button'); k.className = 'kick'; k.textContent = 'KICK'; k.setAttribute('aria-label', 'Kick ' + (cleanName(p.presence.nm) || 'this player')); k.onclick = () => kickPlayer(p.peer, cleanName(p.presence.nm) || 'That player'); li.appendChild(k); }
     $('roomPlayers').appendChild(li); });
   const nb = NET.host ? NET.cfg.bots : (+cfg.bots | 0);
@@ -4400,7 +4551,7 @@ function onRoomPeers(ch){
     if (phaseChanged && NET.ranked){ const me = ch.peers.find(p => p.sameTab); rankedArm(NET.mid, (NET.pk || []).filter(k => !me || k !== 'p:' + me.peer)); }
     if (phaseChanged){ xDrawReset(); showView('vDraw'); $('dTheme').textContent = NET.theme; edStart(prof.pal, NET.big ? 64 : 32); musicStart(); $('dDone').textContent = 'DONE'; $('dDone').disabled = false; lastTickSec = -1; NET.lastDr = ''; NET.lastDrT = 0; }
     const rdy = Array.isArray(pr.rdy) ? pr.rdy : [];
-    $('dStatus').innerHTML = roomHumans().filter(p => !Array.isArray(pr.pk) || pr.pk.includes('p:' + p.peer)).map(p => `<span class="who${rdy.includes('p:' + p.peer) || (p.presence.rdy === NET.mid) ? ' done' : ''}">${esc(p.sameTab ? 'You' : cleanName(p.presence.nm))}</span>`).join('') + NET.bots.map(b => `<span class="who done">${esc(cleanName(b[0]))} ✓</span>`).join('');
+    $('dStatus').innerHTML = roomHumans().filter(p => !Array.isArray(pr.pk) || pr.pk.includes('p:' + p.peer)).map(p => `<span class="who${rdy.includes('p:' + p.peer) || (p.presence.rdy === NET.mid) ? ' done' : ''}">${esc(p.sameTab ? 'You' : pNm(p))}</span>`).join('') + NET.bots.map(b => `<span class="who done">${esc(cleanName(b[0]))} ✓</span>`).join('');
   }
   else if (pr.ph === 'collect'){ if (phaseChanged){ ED.enabled = false; musicStop(); SFX.end(); flushMyDrawing(true); showCollecting(); } }
   else if (pr.ph === 'vote'){
@@ -4410,7 +4561,7 @@ function onRoomPeers(ch){
       NET.vi = vi; if (phaseChanged){ ED.enabled = false; musicStop(); }
       const ref = String(ord[vi] || ''), art = NET.cache[ref];
       const me = ch.peers.find(p => p.sameTab), own = me && ref === 'p:' + me.peer;
-      renderVoteStage({grid:art ? art.grid : blankArt(NET.big), pal:art ? art.pal : 'pico', idx:vi, total:ord.length, theme:NET.theme, people:pr.vm ? pr.vm === 'people' : roomHumans().length > 2, bots:pr.vm === 'bots', ranked:pr.vm === 'ranked', rows:[{key:'me', own, val:NET.myVotes[vi]}]});
+      renderVoteStage({key:ref, nm:art ? art.nm : '', grid:art ? art.grid : blankArt(NET.big), pal:art ? art.pal : 'pico', idx:vi, total:ord.length, theme:NET.theme, people:pr.vm ? pr.vm === 'people' : roomHumans().length > 2, bots:pr.vm === 'bots', ranked:pr.vm === 'ranked', rows:[{key:'me', own, val:NET.myVotes[vi]}]});
     }
   }
   else if (pr.ph === 'res' && Array.isArray(pr.res)){
@@ -4479,7 +4630,7 @@ function renderQueue(rem){
   $('qBarWrap').classList.toggle('fill', found);
   if (found){ $('qTitle').textContent = MM_LBL[MM.kind] + 'MATCH FOUND!'; $('qSub').textContent = rem > 0 ? `Loading the battle in ${rem}…` : 'Loading the battle…'; $('qBar').style.width = clamp((12 - rem) / 12 * 100, 6, 100) + '%'; }
   else { $('qTitle').textContent = MM.ranked ? 'FINDING RANKED MATCH' : 'FINDING ' + MM_LBL[MM.kind] + 'PLAYERS'; $('qSub').textContent = inRoom ? 'You are in a lobby. Waiting for more artists to join…' : MM.ranked ? `You are ${tierOf(prof.rp).name} with ${prof.rp} RP. Looking for ranked players…` : 'Looking for artists who are online right now.'; $('qBar').style.width = ''; }
-  const names = inRoom ? hum.map(p => ({nm:cleanName(p.presence.nm) || 'Artist', me:p.sameTab, host:p.presence.host === 1, rk:MM.ranked ? tierOf(clamp(p.presence.rp | 0, 0, 9999)).name : ''})) : [{nm:myName(), me:true, rk:MM.ranked ? tierOf(prof.rp).name : ''}];
+  const names = inRoom ? hum.map(p => ({nm:pNm(p) || 'Artist', me:p.sameTab, host:p.presence.host === 1, rk:MM.ranked ? tierOf(clamp(p.presence.rp | 0, 0, 9999)).name : ''})) : [{nm:myName(), me:true, rk:MM.ranked ? tierOf(prof.rp).name : ''}];
   const key = JSON.stringify(names);
   if (key !== MM.lastList){ MM.lastList = key;
     $('qPlayers').innerHTML = '';
@@ -4587,7 +4738,7 @@ const opPack = v => B64[(v >> 12) & 63] + B64[(v >> 6) & 63] + B64[v & 63];
 const opUnpack = (s, i) => (B64I[s[i]] << 12) | (B64I[s[i + 1]] << 6) | B64I[s[i + 2]];
 const xPeers = () => NET.named ? NET.named.peers() : [];
 const xPeerOf = key => xPeers().find(p => 'p:' + p.peer === key);
-function xName(S, key){ if (key === XC.me) return 'You'; return (S && S.nm && S.nm[key]) || 'Artist'; }
+function xName(S, key){ if (key === XC.me) return 'You'; const n = (S && S.nm && S.nm[key]) || 'Artist'; return isBlocked(key, n) ? BLOCK_NM : n; }
 // bots paint their picture a few cells at a time: background first, then each colour from the most used to the least
 function paintOrder(art, paper){
   const cnt = new Array(32).fill(0); for (const v of art) cnt[v]++;
@@ -4931,7 +5082,7 @@ function chaTurnUi(S){
 }
 function chaFeedUi(S){
   const key = JSON.stringify(S.fd); if (key === XC.feedKey) return; XC.feedKey = key;
-  $('chaFeed').innerHTML = (S.fd || []).map(([nm, t, ty]) => `<li class="f-${ty}">${nm ? `<b>${esc(cleanName(nm) || 'Artist')}</b> ` : ''}${esc(isRude(t) ? '***' : t)}</li>`).join('') || '<li class="f-sys">Guesses show up here.</li>';
+  $('chaFeed').innerHTML = (S.fd || []).map(([nm, t, ty]) => (nm && isBlocked('', nm) ? `<li class="f-sys"><b>${BLOCK_NM}</b> (hidden)</li>` : `<li class="f-${ty}">${nm ? `<b>${esc(cleanName(nm) || 'Artist')}</b> ` : ''}${esc(isRude(t) ? '***' : t)}</li>`)).join('') || '<li class="f-sys">Guesses show up here.</li>';
   const f = $('chaFeed'); f.scrollTop = f.scrollHeight;
   const last = (S.fd || [])[S.fd.length - 1]; if (last && last[2] === 'ok') SFX.unlock(); else if (last && last[2] === 'g') SFX.click(500);
 }
@@ -5198,7 +5349,7 @@ function impBotVote(p){
 // the canvas with whose-pixel-is-whose, and what everyone sees: every mark in black
 const impRaw = S => S.cv ? decGrid(S.cv) : new Uint8Array(CELLS).fill(impPaper);
 const impBlack = g => g.map(v => v === impPaper ? impPaper : IMP_INK);
-const impCanvas = S => impBlack(impRaw(S));
+const impCanvas = S => { const raw = impRaw(S); if (BLOCKED.length || BANS.length) for (const k of (S.ord || [])) if (k !== XC.me && isBlocked(k, S.nm && S.nm[k])){ const c = impCol(S, k); for (let i = 0; i < raw.length; i++) if (raw[i] === c) raw[i] = impPaper; } return impBlack(raw); };
 // one player's own lines (from the raw canvas), in black
 function impLayer(S, raw, key){ const col = impCol(S, key), g = new Uint8Array(CELLS).fill(impPaper); for (let i = 0; i < CELLS; i++) if (raw[i] === col) g[i] = IMP_INK; return g; }
 // a big "YOUR TURN!" over the board, so nobody misses their turn
@@ -5458,11 +5609,12 @@ function arenaTick(now, S){
   const nx = $('xrNext'); if (nx && !$('vXRes').hidden && nx.textContent !== String(left)) nx.textContent = left;
 }
 function arenaCard(S, key, o = {}){
-  const g = o.grid || arenaGrid(S, key) || blankArt(false), d = document.createElement(o.button ? 'button' : 'div');
+  const rawNm = (S && S.nm && S.nm[key]) || o.nm || '', other = key !== XC.me && String(key || '').startsWith('p:'), blk = other && isBlocked(key, rawNm), g0 = o.grid || arenaGrid(S, key) || blankArt(false), g = blk ? blankArt(g0.length > 1024) : g0, d = document.createElement(o.button ? 'button' : 'div');
   d.className = 'acard' + (key === XC.me ? ' me' : '') + (o.cls ? ' ' + o.cls : '');
   d.innerHTML = `${o.tag ? `<span class="tag">${o.tag}</span>` : ''}<div class="cv"></div><b></b>${o.sc != null ? `<span class="sc">${o.sc}</span>` : ''}${o.sub ? `<small>${o.sub}</small>` : ''}`;
-  d.querySelector('b').textContent = o.nm || xName(S, key);
+  d.querySelector('b').textContent = blk ? BLOCK_NM : (o.nm || xName(S, key));
   d.querySelector('.cv').appendChild(smallCanvas(g, 'pico', 128));
+  if (other){ d.dataset.pkey = key; d.dataset.pnm = rawNm; d.dataset.big = g0.length > 1024 ? 1 : 0; if (!o.button && !blk) d.appendChild(flagBtn({key, nm:rawNm, grid:g0, theme:S && S.th, mode:S && S.k})); }
   return d;
 }
 function arenaChrome(final){ $('xrXp').hidden = !final; $('xrBtns').hidden = !final; if (!final) $('xrWait').hidden = true; ED.enabled = false; musicStop(); showView('vXRes'); $('vXRes').scrollTop = 0; }
@@ -5742,7 +5894,7 @@ function classicSpecSrc(){
   const list = humans.filter(k => k !== myKey || !busy).sort((a, b) => (a === myKey) - (b === myKey)).map(k => {
     if (k === myKey) return {key:k, nm:'You', me:true, grid:ED.grid && ED.n === (big ? 64 : 32) ? ED.grid : null, pal:ED.pal || 'pico', done:rdy.has(k) || !live};
     const p = peers.find(q => 'p:' + q.peer === k), dr = p && p.presence && p.presence.dr, ok = dr && (dr.e || dr.d) && dr.m === mid;
-    return {key:k, nm:(p && cleanName(p.presence.nm)) || 'Artist', grid:ok ? decDr(dr) : null, pal:ok && PALS[dr.p] ? dr.p : 'pico', done:rdy.has(k) || !live};
+    return {key:k, nm:(p && pNm(p)) || 'Artist', grid:ok && !(p && isBlocked(k, p.presence.nm)) ? decDr(dr) : null, pal:ok && PALS[dr.p] ? dr.p : 'pico', done:rdy.has(k) || !live};
   }).concat(bots.map(b => {
     const full = b.grid || specBotArt(mid + ':' + b.key, () => artFor(th, b.seed, b.skill, big));
     return {key:b.key, nm:b.nm, bot:true, grid:specReveal(full, 'pico', f, b.seed), pal:'pico', done:f >= 1};

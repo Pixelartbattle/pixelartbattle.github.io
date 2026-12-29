@@ -15,8 +15,8 @@
 <main>
 <a class="back" href="./">◀ PLAY</a>
 <h1>PRIVACY POLICY</h1>
-<p class="lead">Last updated: November 14, 2026</p>
-<p>Pixel Battle is a free browser game at pixelbattlegame.com, and this copy of it is at pixelartbattle.github.io. This page explains what information the game uses and where it goes. The short version: there are no accounts, we don't ask for your email, and your progress stays on your own device.</p>
+<p class="lead">Last updated: December 29, 2026</p>
+<p>Pixel Battle is a free browser game at pixelbattlegame.com, and this copy of it is at pixelartbattle.github.io. It is also an app for iPhone, iPad and Apple Vision Pro. This page explains what information the game uses and where it goes. The short version: we never ask for your email or real name, accounts are optional, and without one your progress stays on your own device.</p>
 
 <h2>WHAT IS SAVED ON YOUR DEVICE</h2>
 <p>The game uses your browser's local storage to remember:</p>
@@ -25,12 +25,25 @@
   <li>your level, XP, rank points and settings, such as sound on or off</li>
   <li>the last themes you drew, so you don't get the same ones again</li>
   <li>the drawings you save to your Hall of Artworks</li>
+  <li>your stats, such as games played, wins and best scores</li>
+  <li>the players you've blocked</li>
+  <li>a random device ID, used so blocks and reports work even if a player changes their name</li>
+  <li>whether you've agreed to the game's rules</li>
   <li>private rooms whose host removed you, for 15 minutes</li>
 </ul>
-<p>This stays in your browser on your device. You can delete it at any time by clearing this site's data in your browser settings.</p>
+<p>This stays on your device. You can delete it at any time by clearing this site's data in your browser settings, or by deleting the app.</p>
+
+<h2>ACCOUNTS (OPTIONAL)</h2>
+<p>You can make an account to keep your progress on more than one device. An account is just a username and a password: no email, no real name. We save:</p>
+<ul>
+  <li>your username</li>
+  <li>your password, stored only as a scrambled code (a salted hash), so nobody can read it, not even us</li>
+  <li>your progress: level, XP, rank points, stats, the drawings in your Hall of Artworks and the last in-game name you used</li>
+</ul>
+<p>This is kept on our small server, run on <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a> (Cloudflare Workers and D1). You can delete your account and everything saved in it at any time: tap ACCOUNT on the menu, then Delete my account.</p>
 
 <h2>WHAT IS SHARED WHEN YOU PLAY ONLINE</h2>
-<p>When you play with other people (Find Match, Ranked, Private Room, 2v2, Charades, Picasso), the game sends what's needed to play the match to the other players: your name, your drawings, your votes, your Charades guesses, your level and rank points, the themes you drew recently (so nobody gets a repeat), and a random player ID made for that browser tab. It is passed between players through free public messaging servers run by other organisations:</p>
+<p>When you play with other people (Find Match, Ranked, Private Room, 2v2, Charades, Picasso), the game sends what's needed to play the match to the other players: your name, your drawings, your votes, your Charades guesses, your level and rank points, the themes you drew recently (so nobody gets a repeat), a random player ID made for that game, and your random device ID. It is passed between players through free public messaging servers run by other organisations:</p>
 <ul>
   <li><a href="https://mqtt.eclipseprojects.io/">Eclipse Foundation</a> (mqtt.eclipseprojects.io)</li>
   <li><a href="https://www.emqx.com/en/mqtt/public-mqtt5-broker">EMQX</a> (broker.emqx.io)</li>
@@ -38,11 +51,15 @@
 </ul>
 <p>These servers are public, so please don't put personal information in your name. Game messages are only kept while you're playing: they are cleared when you leave, and any left behind are cleared when other players notice you've gone. Quick Play and Practice against bots work entirely on your device. Those operators may keep their own technical logs, such as IP addresses, under their own policies.</p>
 
+<h2>REPORTS, BLOCKING AND BANS</h2>
+<p>Next to other players' drawings there is a ⚑ button to report or block them. Blocking hides that player's name and drawings on your device. Your list of blocked players stays on your device. A report sends the reported player's name and device ID, the drawing (if you reported a drawing), the game mode and theme, and your own device ID to our server, where it is reviewed. Players who break the rules can be banned: the game downloads the list of banned device IDs and names, and hides those players for everyone.</p>
+
 <h2>WHAT WE DON'T COLLECT</h2>
 <ul>
-  <li>No accounts, passwords or email addresses</li>
+  <li>No email addresses or real names. Accounts are optional and only need a username and password.</li>
   <li>No location, contacts, camera or microphone</li>
   <li>No chat. The only text other players see is names and Charades guesses, and both go through a filter that blocks inappropriate words.</li>
+  <li>No tracking for advertising inside the app.</li>
 </ul>
 
 <h2>ADVERTISING</h2>
