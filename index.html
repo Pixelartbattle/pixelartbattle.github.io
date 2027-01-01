@@ -3697,6 +3697,7 @@ function showBreakdown(grid, theme, ai){
   const row = (lbl, v) => `<div class="bk"><span>${lbl}</span><i><u style="width:${clamp((v - 1) / 9, 0, 1) * 100}%"></u></i><em>${v.toFixed(1)}</em></div>`;
   const nice = theme.charAt(0) + theme.slice(1).toLowerCase(), low = rec < skill - .4 ? 'rec' : skill < rec - .4 ? 'skill' : '';
   const why = r.f.filled < 30 ? 'Tiny drawings score 2 at most. Draw something bigger!'
+    : Math.round(.75 * skill + .25 * rec) >= 10 ? 'Perfect score! The bot judges matched it to the theme and loved how it was drawn.'
     : low === 'rec' ? `The bot judges weren’t fully confident about the theme, and that capped your score.` + ((r.M || 0) < .6 ? '' : ` They pick it up best when the ${nice.toLowerCase()} is big, near the middle and fully on the canvas.`)
     : low === 'skill' ? `The bot judges matched it to the theme, so drawing skill is what’s holding the score back.`
     : 'Both parts are about even. Improve either one to score higher.';
